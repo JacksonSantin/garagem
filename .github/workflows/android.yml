@@ -54,9 +54,9 @@ jobs:
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/espelho.gradle <<'EOF'
           def espelhar = { repos ->
-            repos.withType(MavenArtifactRepository).configureEach {
-              if (url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
-                url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+            repos.withType(MavenArtifactRepository).configureEach { repo ->
+              if (repo.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+                repo.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
               }
             }
           }
