@@ -9,12 +9,14 @@ export const COR_HEX: Record<Cor, string> = { verde: '#2fd39a', amarelo: '#ffc93
 const TROCAS: Record<string, Omit<Prazo, 'fazer'>> = {
   velas: { km: 40000, meses: 48 },
   correia: { km: 120000, meses: 54 },
+  tensor: { km: 120000, meses: 54 },
+  poly_v: { km: 120000, meses: 54 },
   fluido: { km: 0, meses: 24 },
 };
 
 export function prazoDe(d: CarroDados, id: string): Prazo {
   const revisao = modeloDe(d.carro).intervalo;
-  return d.prazos[id] ?? (id === 'oleo' ? { fazer: 'Trocar', ...revisao } : TROCAS[id] ? { fazer: 'Trocar', ...TROCAS[id] } : { fazer: 'Verificar', ...revisao });
+  return d.prazos[id] ?? (id === 'oleo' || id === 'filtro_oleo' ? { fazer: 'Trocar', ...revisao } : TROCAS[id] ? { fazer: 'Trocar', ...TROCAS[id] } : { fazer: 'Verificar', ...revisao });
 }
 
 export function estadoPeca(d: CarroDados, id: string, hoje = new Date()): { cor: Cor; motivo: string } {

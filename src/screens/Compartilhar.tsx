@@ -19,7 +19,7 @@ async function desenhar(d: CarroDados, preco: string): Promise<string> {
     const img = new Image();
     img.src = d.carro.foto;
     await img.decode();
-    const k = Math.max(W / img.width, 600 / img.height);
+    const k = Math.min(W / img.width, 600 / img.height);
     g.save();
     g.beginPath();
     g.rect(0, 0, W, 600);

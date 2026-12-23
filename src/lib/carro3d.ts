@@ -13,12 +13,15 @@ const ROXO = new THREE.Color(0x9b6dff);
 
 /** Vista explodida: abre mais na vertical, porque a tela do celular é alta. */
 const AFASTAR: Record<string, V3> = {
-  oleo: [0.35, -0.75, 0], motor: [0.35, 0.3, 0], velas: [0.35, 0.85, 0], correia: [0.45, 0.25, 0.75], bomba: [0.75, 0, 0.85],
-  filtro_ar: [0.3, 1.3, 0], radiador: [1.05, -0.05, 0], combustivel: [-0.15, 0.15, 0], escape: [-0.25, -0.75, 0],
-  fluido: [-0.2, 1.1, 0.35], freio_mao: [0, 0.6, 0], direcao: [-0.35, -0.35, 0], cambio: [0.35, 0, -0.75],
-  embreagem: [0.35, 0.25, -0.38], semieixo: [0, -0.55, 0], bateria: [0.25, 1, -0.6], volante: [-0.15, 0.55, 0],
-  ar: [-0.35, 0.85, -0.25], palhetas: [0.15, 1.45, 0], lataria: [-0.1, 1.85, 0], luzes: [0, 0.1, 0],
+  oleo: [0.35, -0.75, 0], filtro_oleo: [0.75, -0.4, 0], motor: [0.35, 0.3, 0], velas: [0.35, 0.85, 0], correia: [0.45, 0.25, 0.75], tensor: [0.6, 0.55, 0.75], poly_v: [0.15, -0.15, 1.05], bomba: [0.75, 0, 0.85],
+  filtro_ar: [0.3, 1.3, 0], radiador: [1.05, -0.05, 0], liquido: [0.7, 0.7, -0.3], combustivel: [-0.15, 0.15, 0], filtro_comb: [0.1, 0.05, 0.35],
+  coletor: [-0.05, -0.6, 0], catalisador: [-0.25, -0.75, 0], escape: [-0.35, -0.75, 0],
+  fluido: [-0.2, 1.1, 0.35], freio_mao: [0, 0.6, 0], direcao: [-0.35, -0.35, 0], barras: [-0.35, -0.6, 0], cambio: [0.35, 0, -0.75],
+  embreagem: [0.35, 0.25, -0.38], semieixo: [0, -0.55, 0], homocinetica: [0, -0.35, 0], bateria: [0.25, 1, -0.6], volante: [-0.15, 0.55, 0], airbag: [-0.4, 0.75, 0],
+  ar: [-0.35, 0.85, -0.25], filtro_cabine: [-0.05, 1.05, -0.25], palhetas: [0.15, 1.45, 0], lataria: [-0.1, 1.85, 0], portas: [-0.1, 1.85, 0], vidros: [-0.1, 2, 0], luzes: [0, 0.1, 0], lanternas: [-0.25, 0.1, 0],
 };
+/** Parte de fora do carro: some junto quando se vê por dentro. */
+const CASCO = ['lataria', 'portas', 'vidros'];
 
 const metal = (color: number, roughness = 0.45, metalness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const plastico = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.05 });
@@ -57,6 +60,8 @@ function extrudar(s: THREE.Shape, largura: number, chanfro: number, afunila = fa
 
 function carroceria() {
   const g = new THREE.Group();
+  const portas: THREE.Group[] = [];
+  const vidros: THREE.Mesh[] = [];
   const pintura = new THREE.MeshPhysicalMaterial({ color: 0xd5d9e2, roughness: 0.32, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide });
   const vidro = new THREE.MeshPhysicalMaterial({ color: 0x10131b, roughness: 0.08, metalness: 0.2, clearcoat: 1, side: THREE.DoubleSide });
   const preto = plastico(0x17181d);
@@ -84,7 +89,7 @@ function carroceria() {
     const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) p.setZ(i, z * 0.757 * afunilar(p.getY(i)));
     geo.computeVertexNormals();
-    g.add(new THREE.Mesh(geo, vidro));
+    vidros.push(new THREE.Mesh(geo, vidro));
   };
   for (const z of [1, -1]) {
     lado(z, [[0.8, 0.98], [0.36, 1.33], [-0.28, 1.38], [-0.28, 0.98]]);
@@ -99,36 +104,62 @@ function carroceria() {
     geo.setAttribute('position', new THREE.Float32BufferAttribute([ax, ay, -w(ay), ax, ay, w(ay), bx, by, w(by), bx, by, -w(by)], 3));
     geo.setIndex([0, 1, 2, 0, 2, 3]);
     geo.computeVertexNormals();
-    g.add(new THREE.Mesh(geo, vidro));
+    vidros.push(new THREE.Mesh(geo, vidro));
   };
   quad([0.9, 0.99], [0.46, 1.33]);
   quad([-1.36, 1.33], [-1.55, 1.0]);
 
   for (const z of [1, -1]) {
     g.add(caixa([0.1, 0.09, 0.15], pintura, [0.7, 1.0, z * 0.87]));
-    // Vincos das portas e maçanetas.
+    // Vincos, folhas das portas e maçanetas.
     for (const x of [0.78, -0.31, -1.0]) g.add(caixa([0.008, x === -1 ? 0.28 : 0.6, 0.006], preto, [x, x === -1 ? 0.8 : 0.63, z * 0.811]));
-    for (const x of [-0.12, -0.8]) g.add(caixa([0.13, 0.025, 0.03], preto, [x, 0.84, z * 0.818]));
+    const folhas = new THREE.Group();
+    for (const pts of [[[0.77, 0.34], [0.77, 0.92], [-0.3, 0.92], [-0.3, 0.34]], [[-0.32, 0.34], [-0.32, 0.92], [-0.99, 0.92], [-0.99, 0.66], [-0.84, 0.5], [-0.8, 0.34]]] as [number, number][][])
+      folhas.add(malha(new THREE.ExtrudeGeometry(forma(pts), { depth: 0.008, bevelEnabled: false }), pintura, [0, 0, z * 0.812 - 0.004]));
+    for (const x of [-0.12, -0.8]) folhas.add(caixa([0.13, 0.025, 0.03], preto, [x, 0.84, z * 0.818]));
+    folhas.userData.afastar = [0, 0, z * 0.25];
+    portas.push(folhas);
   }
   g.add(caixa([0.04, 0.12, 0.95], preto, [1.8, 0.38, 0]));
   g.add(caixa([0.03, 0.03, 0.7], preto, [1.795, 0.62, 0]));
   g.add(caixa([0.02, 0.1, 0.42], plastico(0xf2f2f2), [-1.815, 0.55, 0]));
-  return g;
+  return { casco: g, portas, vidros };
 }
 
-function roda() {
+function roda(): [pneu: THREE.Group, aro: THREE.Group] {
+  const pneu = new THREE.Group();
   const g = new THREE.Group();
   const perfil = [[0.19, -0.08], [0.265, -0.088], [0.288, -0.06], [RAIO, 0], [0.288, 0.06], [0.265, 0.088], [0.19, 0.08]].map(([x, y]) => new THREE.Vector2(x, y));
-  g.add(malha(new THREE.LatheGeometry(perfil, 40), plastico(0x24262d), [0, 0, 0], DEITADO));
+  pneu.add(malha(new THREE.LatheGeometry(perfil, 40), plastico(0x24262d), [0, 0, 0], DEITADO));
   const aro = metal(0xc4c9d4, 0.3, 0.85);
   g.add(malha(new THREE.CylinderGeometry(0.195, 0.195, 0.15, 36, 1, true), metal(0x9aa0ae, 0.4), [0, 0, 0], DEITADO));
-  (g.children[1] as THREE.Mesh<THREE.BufferGeometry, THREE.Material>).material.side = THREE.DoubleSide;
+  (g.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.Material>).material.side = THREE.DoubleSide;
   g.add(cilindro(0.05, 0.03, aro, [0, 0, 0.065], DEITADO));
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
     g.add(caixa([0.16, 0.045, 0.022], aro, [Math.cos(a) * 0.115, Math.sin(a) * 0.115, 0.062], [0, 0, a]));
   }
-  return g;
+  return [pneu, g];
+}
+
+/** Copia só parte de um modelo pronto que traz mais de uma peça. `x` e `vertice` são do arquivo original. */
+type Corte = (malha: number, vertice: number, x: number) => boolean;
+function recortar(o: THREE.Object3D, manter: Corte) {
+  const malhas: THREE.Mesh[] = [];
+  o.traverse((m) => m instanceof THREE.Mesh && malhas.push(m));
+  malhas.forEach((m, n) => {
+    const geo = m.geometry.clone();
+    const pos = geo.attributes.position;
+    const indice = [...geo.index!.array];
+    const fica = indice.filter((_, i) => {
+      const v = indice[i - (i % 3)];
+      return manter(n, v, pos.getX(v));
+    });
+    if (!fica.length) return m.removeFromParent();
+    geo.setIndex(fica);
+    // Sem índice, a caixa da peça considera só os vértices que ficaram.
+    m.geometry = geo.toNonIndexed();
+  });
 }
 
 export interface Cena {
@@ -168,7 +199,7 @@ export async function criarCena(tela: HTMLElement, camada: HTMLElement, aoTocar:
   orbita.target.copy(CENTRO);
   orbita.enablePan = false;
   orbita.minDistance = 1.1;
-  orbita.maxDistance = 11;
+  orbita.maxDistance = 13;
   orbita.maxPolarAngle = Math.PI * 0.56;
 
   const pecas = new Map<string, THREE.Group>();
@@ -194,46 +225,70 @@ export async function criarCena(tela: HTMLElement, camada: HTMLElement, aoTocar:
     caixa([0.09, 0.05, 0.4], metal(0x767c89), [1.42, 0.62, 0.12]));
   for (const z of [-0.02, 0.12, 0.26]) por('velas', cilindro(0.022, 0.1, plastico(0xfa7d1e), [1.22, 0.86, z]), cilindro(0.012, 0.05, metal(0xf0f0f0, 0.2), [1.22, 0.93, z]));
   const borracha = plastico(0x111216);
-  for (const [x, y, r] of [[1.22, 0.42, 0.075], [1.16, 0.7, 0.06], [1.32, 0.68, 0.045]] as V3[]) por('correia', cilindro(r, 0.035, aluminio, [x, y, 0.385], DEITADO));
+  for (const [x, y, r] of [[1.22, 0.42, 0.075], [1.16, 0.7, 0.06]] as V3[]) por('correia', cilindro(r, 0.035, aluminio, [x, y, 0.385], DEITADO));
+  por('tensor', cilindro(0.045, 0.035, aluminio, [1.32, 0.68, 0.385], DEITADO), cilindro(0.016, 0.06, escuro, [1.32, 0.68, 0.385], DEITADO));
   const volta = new THREE.CatmullRomCurve3([[1.3, 0.4], [1.22, 0.34], [1.14, 0.42], [1.095, 0.7], [1.16, 0.765], [1.32, 0.73], [1.37, 0.68]].map(([x, y]) => new THREE.Vector3(x, y, 0.385)), true);
   const fita = new THREE.TubeGeometry(volta, 60, 0.014, 6, true);
   por('correia', malha(fita, borracha));
+  const voltaPoly = new THREE.CatmullRomCurve3([[1.22, 0.33], [1.14, 0.4], [1.2, 0.49], [1.4, 0.45], [1.48, 0.38], [1.42, 0.31]].map(([x, y]) => new THREE.Vector3(x, y, 0.43)), true);
+  por('poly_v', malha(new THREE.TubeGeometry(voltaPoly, 60, 0.016, 6, true), borracha), cilindro(0.06, 0.03, aluminio, [1.22, 0.41, 0.43], DEITADO), cilindro(0.05, 0.03, aluminio, [1.42, 0.38, 0.43], DEITADO));
+  por('filtro_oleo', cilindro(0.045, 0.1, plastico(0xf0b429), [1.44, 0.36, 0.08]), cilindro(0.03, 0.02, escuro, [1.44, 0.42, 0.08]));
+  por('liquido', caixa([0.12, 0.12, 0.14], new THREE.MeshStandardMaterial({ color: 0xf08fb8, roughness: 0.4 }), [1.4, 0.74, -0.33]), cilindro(0.03, 0.03, plastico(0x15161a), [1.4, 0.815, -0.33]));
   por('bomba', cilindro(0.055, 0.09, metal(0x6f8fb5), [1.38, 0.5, 0.36], DEITADO), cilindro(0.028, 0.12, metal(0x5c7899), [1.44, 0.5, 0.33], [0, 0, Math.PI / 2]));
   por('fluido', caixa([0.11, 0.08, 0.13], new THREE.MeshStandardMaterial({ color: 0xf0dfa0, roughness: 0.4 }), [0.93, 0.83, 0.46]), cilindro(0.032, 0.03, plastico(0x15161a), [0.93, 0.885, 0.46]), cilindro(0.1, 0.05, escuro, [0.82, 0.8, 0.46], [0, 0, Math.PI / 2]));
   por('bateria', caixa([0.18, 0.17, 0.24], plastico(0x20242e), [1.12, 0.72, -0.5]), caixa([0.185, 0.03, 0.245], plastico(0x3f6fd8), [1.12, 0.79, -0.5]), cilindro(0.015, 0.035, metal(0xe05548), [1.12, 0.82, -0.42]), cilindro(0.015, 0.035, metal(0xd7dae0), [1.12, 0.82, -0.58]));
-  por('combustivel', malha(new THREE.CapsuleGeometry(0.13, 0.6, 6, 20), metal(0x555b69, 0.6, 0.4), [-0.78, 0.36, 0], DEITADO), cilindro(0.035, 0.16, metal(0xd9dce3, 0.25), [-0.52, 0.3, 0.42], [0, 0, Math.PI / 2]));
+  por('combustivel', malha(new THREE.CapsuleGeometry(0.13, 0.6, 6, 20), metal(0x555b69, 0.6, 0.4), [-0.78, 0.36, 0], DEITADO));
+  por('filtro_comb', cilindro(0.035, 0.16, metal(0xd9dce3, 0.25), [-0.52, 0.3, 0.42], [0, 0, Math.PI / 2]));
   const ferrugem = metal(0x8d6f5c, 0.6, 0.6);
-  por('escape', cilindro(0.025, 1.15, ferrugem, [0.32, 0.2, -0.12], [0, 0, Math.PI / 2]), malha(new THREE.CapsuleGeometry(0.06, 0.16, 6, 16), ferrugem, [0.62, 0.2, -0.12], [0, 0, Math.PI / 2]));
-  por('direcao', cilindro(0.028, 0.75, escuro, [0.98, 0.36, 0], DEITADO), cilindro(0.014, 1.25, aluminio, [0.98, 0.36, 0], DEITADO), cilindro(0.012, 0.75, aluminio, [0.75, 0.62, 0.36], [0, 0, 0.75]));
+  por('catalisador', cilindro(0.025, 1.15, ferrugem, [0.32, 0.2, -0.12], [0, 0, Math.PI / 2]), malha(new THREE.CapsuleGeometry(0.06, 0.16, 6, 16), ferrugem, [0.62, 0.2, -0.12], [0, 0, Math.PI / 2]));
+  por('direcao', cilindro(0.028, 0.75, escuro, [0.98, 0.36, 0], DEITADO), cilindro(0.012, 0.75, aluminio, [0.75, 0.62, 0.36], [0, 0, 0.75]));
+  por('barras', cilindro(0.014, 1.25, aluminio, [0.98, 0.36, 0], DEITADO), ...[0.62, -0.62].map((z) => malha(new THREE.SphereGeometry(0.026, 16, 12), escuro, [0.98, 0.36, z])));
   const eixoVolante: V3 = [0, -Math.PI / 2, 0];
   por('volante', malha(new THREE.TorusGeometry(0.17, 0.016, 10, 36), plastico(0x2c2f38), [0.42, 0.93, 0.36], eixoVolante), cilindro(0.06, 0.05, plastico(0x3a3e49), [0.43, 0.93, 0.36], [0, 0, Math.PI / 2]), caixa([0.02, 0.03, 0.32], plastico(0x3a3e49), [0.42, 0.93, 0.36]));
-  por('ar', caixa([0.05, 0.16, 0.24], plastico(0xe6e9ef), [0.8, 0.72, -0.2]), caixa([0.14, 0.18, 0.28], plastico(0x2b303b), [0.69, 0.72, -0.2]), cilindro(0.06, 0.13, aluminio, [1.42, 0.38, 0.3], DEITADO));
+  por('airbag', cilindro(0.055, 0.03, plastico(0x767d8c), [0.39, 0.93, 0.36], [0, 0, Math.PI / 2]));
+  por('ar', cilindro(0.06, 0.13, aluminio, [1.42, 0.38, 0.3], DEITADO), caixa([0.14, 0.18, 0.28], plastico(0x2b303b), [0.69, 0.72, -0.2]));
+  por('filtro_cabine', caixa([0.05, 0.16, 0.24], plastico(0xe6e9ef), [0.8, 0.72, -0.2]));
   for (const z of [0.05, -0.5]) por('palhetas', caixa([0.015, 0.012, 0.5], borracha, [0.93, 1.03, z + 0.2], [0.12, 0, 0]));
   const lente = new THREE.MeshPhysicalMaterial({ color: 0xfff3d6, emissive: 0xffd58a, emissiveIntensity: 0.35, roughness: 0.1, clearcoat: 1 });
   const lanterna = new THREE.MeshPhysicalMaterial({ color: 0xd8322c, emissive: 0x9c120d, emissiveIntensity: 0.5, roughness: 0.2, clearcoat: 1 });
   for (const z of [0.6, -0.6]) {
     const farol = malha(new THREE.SphereGeometry(0.11, 24, 16), lente, [1.7, 0.66, z]);
     farol.scale.set(0.75, 0.8, 1.25);
-    por('luzes', farol, caixa([0.06, 0.3, 0.1], lanterna, [-1.76, 0.76, z * 1.12]));
+    por('luzes', farol);
+    por('lanternas', caixa([0.06, 0.3, 0.1], lanterna, [-1.76, 0.76, z * 1.12]));
   }
   for (const x of [EIXO_D, EIXO_T])
     for (const z of [0.72, -0.72]) {
-      const r = roda();
-      r.position.set(x, RAIO, z);
-      if (z < 0) r.rotation.y = Math.PI;
-      r.userData.afastar = [0, 0, Math.sign(z) * 0.75];
-      por('pneus', r);
+      roda().forEach((r, aro) => {
+        r.position.set(x, RAIO, z);
+        if (z < 0) r.rotation.y = Math.PI;
+        r.userData.afastar = [0, 0, Math.sign(z) * (aro ? 1 : 0.7)];
+        por(aro ? 'rodas' : 'pneus', r);
+      });
     }
   for (const z of [0.6, -0.6]) {
     const t = cilindro(0.125, 0.075, escuro, [EIXO_T, RAIO, z], DEITADO, 32);
-    t.userData.afastar = [0, 0, Math.sign(z) * 0.35];
-    por('freio_t', t);
+    t.userData.afastar = [0, 0, Math.sign(z) * 0.4];
+    por('tambores', t);
+    const lonas = new THREE.Group();
+    for (const a of [0.25, Math.PI + 0.25]) lonas.add(malha(new THREE.TorusGeometry(0.095, 0.016, 8, 20, 2.6), plastico(0xb08a5a), [0, 0, 0], [0, 0, a]));
+    lonas.position.set(EIXO_T, RAIO, z * 0.95);
+    lonas.userData.afastar = [0, 0, Math.sign(z) * 0.15];
+    por('freio_t', lonas);
+    // Triângulo com a ponta para a roda.
+    const bandeja = malha(new THREE.ExtrudeGeometry(forma([[0, z * 0.33], [-0.16, -z * 0.25], [0.12, -z * 0.25]]), { depth: 0.02, bevelSize: 0.008, bevelThickness: 0.006 }), escuro, [EIXO_D, 0.22, z * 0.65], DEITADO);
+    bandeja.userData.afastar = [0, -0.15, Math.sign(z) * 0.15];
+    por('bandejas', bandeja);
   }
-  por('susp_t', cilindro(0.035, 1.15, escuro, [EIXO_T + 0.08, 0.28, 0], DEITADO));
-  const casco = carroceria();
+  por('eixo_t', cilindro(0.035, 1.15, escuro, [EIXO_T + 0.08, 0.28, 0], DEITADO));
+  const { casco, portas, vidros } = carroceria();
   por('lataria', casco);
+  por('portas', ...portas);
+  por('vidros', ...vidros);
+  // Peças espalhadas: o número aponta para uma unidade, não para o vazio entre elas.
+  for (const id of ['luzes', 'lanternas', 'ar', 'direcao', 'vidros']) for (const o of grupo(id).children) o.userData.afastar = [0, 0, 0];
 
-  // ── Peças prontas (CC0): nome, posição da base, giro em Y, escala ──
+  // ── Peças prontas (CC0): nome, posição da base, giro, escala, afastamento, corte ──
   const loader = new GLTFLoader();
   const glb = async (nome: string) => {
     const { scene } = await loader.loadAsync(`./pecas/${nome}.glb`);
@@ -248,33 +303,37 @@ export async function criarCena(tela: HTMLElement, camada: HTMLElement, aoTocar:
     return scene;
   };
   const LADO = Math.PI / 2;
-  const prontas: [string, string, V3, V3, number | V3, V3?][] = [
+  const PINCA = 338; // no arquivo do disco, os vértices da pinça começam aqui
+  const prontas: [string, string, V3, V3, number | V3, V3?, Corte?][] = [
     ['oleo', 'oil_pan', [1.22, 0.21, 0.12], [0, LADO, 0], [0.9, 0.95, 1.05]],
     ['filtro_ar', 'air_filter', [1.02, 0.84, 0.05], [0, LADO, 0], 0.62],
     ['radiador', 'radiator', [1.6, 0.28, 0], [0, LADO, 0], 0.95],
-    ['escape', 'exhaust_header', [1.0, 0.32, 0.1], [0, LADO, 0], 0.85],
+    ['coletor', 'exhaust_header', [1.0, 0.32, 0.1], [0, LADO, 0], 0.85],
     ['escape', 'exhaust_system', [-1.2, 0.13, -0.42], [0, 0, 0], 0.85],
     ['cambio', 'gearbox', [1.2, 0.24, -0.36], [0, 0, 0], 0.62],
     ['embreagem', 'clutch', [1.22, 0.46, -0.125], DEITADO, 0.95],
-    ['semieixo', 'driveshafts_cv_joints', [1.2, RAIO - 0.06, 0], [0, LADO, 0], [1.36, 1, 1]],
+    ['semieixo', 'driveshafts_cv_joints', [1.2, RAIO - 0.06, 0], [0, LADO, 0], [1.36, 1, 1], undefined, (m) => m === 0],
     ['freio_mao', 'handbrake', [-0.15, 0.4, 0], [0, LADO, 0], 0.6],
   ];
   for (const z of [1, -1]) {
     prontas.push(
-      ['freio_d', 'brake_discs_calipers', [EIXO_D, RAIO - 0.13, z * 0.63], [0, z * LADO, 0], 0.95, [0, 0, z * 0.4]],
+      ['homocinetica', 'driveshafts_cv_joints', [1.2, RAIO - 0.06, 0], [0, LADO, 0], [1.36, 1, 1], [0, 0, 0], (m, _v, x) => m === 1 && x * z < 0],
+      ['discos', 'brake_discs_calipers', [EIXO_D, RAIO - 0.13, z * 0.63], [0, z * LADO, 0], 0.95, [0, 0, z * 0.4], (_m, v) => v < PINCA],
+      ['pincas', 'brake_discs_calipers', [EIXO_D, RAIO - 0.13, z * 0.63], [0, z * LADO, 0], 0.95, [-0.05, 0.25, z * 0.4], (_m, v) => v >= PINCA],
       ['freio_d', 'brake_pads', [EIXO_D + 0.02, RAIO + 0.07, z * 0.6], [0, 0, 0], 0.7, [0.12, 0.2, z * 0.3]],
       ['susp_d', 'shock_absorbers', [EIXO_D - 0.02, 0.32, z * 0.5], [z * -0.12, 0, 0], [1.4, 1, 1.4], [0, 0.35, z * 0.25]],
-      ['susp_d', 'springs', [EIXO_D - 0.02, 0.52, z * 0.48], [z * -0.12, 0, 0], 1, [0, 0.55, z * 0.25]],
+      ['molas_d', 'springs', [EIXO_D - 0.02, 0.52, z * 0.48], [z * -0.12, 0, 0], 1, [0, 0.55, z * 0.25]],
       ['susp_t', 'shock_absorbers', [EIXO_T - 0.12, 0.28, z * 0.5], [0, 0, 0], [1.4, 0.95, 1.4], [-0.15, 0.3, z * 0.25]],
-      ['susp_t', 'springs', [EIXO_T + 0.08, 0.31, z * 0.46], [0, 0, 0], 0.9, [0.05, 0.4, z * 0.25]],
+      ['molas_t', 'springs', [EIXO_T + 0.08, 0.31, z * 0.46], [0, 0, 0], 0.9, [0.05, 0.4, z * 0.25]],
     );
   }
   const cache = new Map<string, Promise<THREE.Group>>();
   try {
     await Promise.all(
-      prontas.map(async ([id, nome, pos, rot, escala, afastar]) => {
+      prontas.map(async ([id, nome, pos, rot, escala, afastar, corte]) => {
         if (!cache.has(nome)) cache.set(nome, glb(nome));
         const o = (await cache.get(nome)!).clone();
+        if (corte) recortar(o, corte);
         o.position.set(...pos);
         o.rotation.set(...rot);
         if (typeof escala === 'number') o.scale.setScalar(escala);
@@ -319,7 +378,7 @@ export async function criarCena(tela: HTMLElement, camada: HTMLElement, aoTocar:
 
   const opacidade = (id: string) => {
     if (id === selecionada) return 1;
-    if (id === 'lataria') return mostrarLataria && !selecionada && !filtro ? 1 : 0.1;
+    if (CASCO.includes(id)) return mostrarLataria && !selecionada && !filtro ? 1 : 0.1;
     if (selecionada) return 0.16;
     return !filtro || filtro.includes(id) ? 1 : 0.1;
   };
@@ -337,7 +396,7 @@ export async function criarCena(tela: HTMLElement, camada: HTMLElement, aoTocar:
         const cor = cores[id];
         m.color.copy(m.userData.cor);
         if (destaque && !cor) m.color.lerp(ROXO, 0.7);
-        else if (cor && id !== 'lataria') m.color.lerp(tinta.set(cor), 0.72);
+        else if (cor && !CASCO.includes(id)) m.color.lerp(tinta.set(cor), 0.72);
         m.emissive.copy(destaque || cor ? tinta.set(cor ?? '#9b6dff') : m.userData.emissive);
         m.emissiveIntensity = destaque ? 0.4 : cor ? 0.14 : m.userData.intensidade;
         m.needsUpdate = true;
@@ -398,7 +457,9 @@ export async function criarCena(tela: HTMLElement, camada: HTMLElement, aoTocar:
       lado.sort((a, b) => a.y - b.y);
       const passoY = (h - 24) / Math.max(lado.length, 1);
       lado.forEach((it, i) => {
-        const x = direita ? w - 20 : 20;
+        // Muitos números: duas colunas alternadas para não se sobreporem.
+        const recuo = passoY < 30 && i % 2 ? 52 : 20;
+        const x = direita ? w - recuo : recuo;
         const y = 12 + passoY * (i + 0.5);
         it.botao.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
         const linha = camada.querySelector(`[data-linha="${it.id}"]`)!;
@@ -441,7 +502,7 @@ export async function criarCena(tela: HTMLElement, camada: HTMLElement, aoTocar:
   canvas.addEventListener('pointerup', (e) => {
     if (!inicio || Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]) > 8) return;
     const r = canvas.getBoundingClientRect();
-    const tocaveis = [...pecas].filter(([id]) => (id === 'lataria' ? opacidade(id) === 1 : !filtro || filtro.includes(id))).map(([, g]) => g);
+    const tocaveis = [...pecas].filter(([id]) => (CASCO.includes(id) ? opacidade(id) === 1 : !filtro || filtro.includes(id))).map(([, g]) => g);
     let o: THREE.Object3D | null = null;
     // O dedo é grosso: se errar por pouco, procura em volta do ponto tocado.
     for (const folga of [0, 10, 20])

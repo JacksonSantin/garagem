@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Download, Phone, Plus, Share2, Star, Upload } from 'lucide-react';
+import { BookOpen, Download, Phone, Plus, Share2, Star, Upload } from 'lucide-react';
 import { Form } from '../components/ui';
 import { UpdatePanel } from '../components/UpdatePanel';
 import { exportar, lerBackup, useGaragem } from '../lib/store';
+import { Manual } from '../components/Manual';
+import { modeloDe } from '../data/modelos';
 import { CarroForm } from '../components/CarroForm';
 import { isoDia } from '../lib/calc';
 import { shareFile } from '../lib/native';
@@ -12,6 +14,8 @@ import type { Tela } from '../App';
 export function MaisScreen({ ir }: { ir: (t: Tela) => void }) {
   const s = useGaragem();
   const [edit, setEdit] = useState<Partial<Oficina> | null>(null);
+  const { manual } = modeloDe(s.carro);
+  const [lendo, setLendo] = useState(false);
   const [carro, setCarro] = useState<Partial<Carro> | null>(null);
 
   return (
@@ -20,6 +24,11 @@ export function MaisScreen({ ir }: { ir: (t: Tela) => void }) {
       <button className="btn btn-primary" onClick={() => ir('compartilhar')}>
         <Share2 size={17} /> Histórico para venda
       </button>
+      {manual && (
+        <button className="btn" onClick={() => setLendo(true)}>
+          <BookOpen size={17} /> {manual.titulo}
+        </button>
+      )}
 
       <div className="row between">
         <h3>Meus carros</h3>
@@ -88,6 +97,7 @@ export function MaisScreen({ ir }: { ir: (t: Tela) => void }) {
 
       <UpdatePanel />
 
+      {lendo && manual && <Manual manual={manual} onClose={() => setLendo(false)} />}
       {carro && <CarroForm carro={carro} onClose={() => setCarro(null)} />}
 
       {edit && (

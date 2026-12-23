@@ -57,14 +57,14 @@ try {
   await page.getByRole('button', { name: 'Fechar peça' }).click();
   await page.locator('[data-peca=bateria].vermelho').waitFor();
   await page.getByRole('button', { name: 'Montar o carro' }).click();
-  await page.locator('.peca', { hasText: 'Freios dianteiros' }).click();
+  await page.locator('.peca', { hasText: 'Pastilhas dianteiras' }).click();
   await page.getByRole('button', { name: 'Troquei' }).click();
   await salvar();
-  await page.locator('.linha', { hasText: 'Troca: Freios dianteiros' }).waitFor();
+  await page.locator('.linha', { hasText: 'Troca: Pastilhas dianteiras' }).waitFor();
   await page.waitForTimeout(1500);
   await shot('3d-peca');
   await page.getByRole('button', { name: 'Fechar peça' }).click();
-  await page.locator('.peca', { hasText: 'Pneus e rodas' }).click();
+  await page.locator('.peca', { hasText: 'Pneus' }).click();
   await page.getByRole('button', { name: 'Registrar calibragem' }).click();
   for (const r of ['Diant. esquerda', 'Diant. direita', 'Tras. esquerda', 'Tras. direita']) await page.getByLabel(r).fill('30');
   await shot('calibragem');
@@ -87,6 +87,17 @@ try {
   await shot('gastos');
   await nav('Mais');
   await shot('mais');
+  // Lê o manual do site da VW: fora do CI, para uma queda do site não travar o build.
+  if (!process.env.CI) {
+    await page.getByRole('button', { name: 'Manual do up! 2015' }).click();
+    await page.locator('.folha[aria-busy=false] canvas').waitFor({ timeout: 30000 });
+    await page.getByLabel('Ir para o capítulo').selectOption('199');
+    await page.locator('.folha[aria-busy=true]').waitFor();
+    await page.locator('.folha[aria-busy=false] canvas').waitFor({ timeout: 30000 });
+    assert.equal(await page.getByLabel('Página', { exact: true }).inputValue(), '199');
+    await shot('manual');
+    await page.getByLabel('Fechar manual').click();
+  }
   await page.getByRole('button', { name: 'Histórico para venda' }).click();
   await page.getByAltText('Prévia do histórico do veículo').waitFor();
   await shot('compartilhar');

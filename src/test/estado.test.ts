@@ -16,10 +16,13 @@ beforeEach(() => {
 describe('estadoPeca', () => {
   it('sem registro é cinza, nunca verde; recall pendente é vermelho', () => {
     expect(cor('oleo')).toBe('cinza');
-    expect(cor('volante')).toBe('vermelho');
+    expect(cor('airbag')).toBe('vermelho');
   });
   it('troca: verde, amarelo perto do prazo e vermelho vencida, por km ou por tempo', () => {
     servico('oleo', '2026-12-01', 49000);
+    expect(cor('filtro_oleo')).toBe('cinza');
+    servico('filtro_oleo', '2025-01-01', 30000);
+    expect([cor('oleo'), cor('filtro_oleo')]).toEqual(['verde', 'vermelho']);
     servico('velas', '2026-12-01', 10500);
     servico('correia', '2020-01-01', 49000);
     expect([cor('oleo'), cor('velas'), cor('correia')]).toEqual(['verde', 'amarelo', 'vermelho']);
