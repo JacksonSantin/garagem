@@ -48,6 +48,24 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           fi
 
+      # O Maven Central às vezes responde 429 aos runners do GitHub; o espelho do Google tem os mesmos arquivos.
+      - name: Usar espelho do Maven Central
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/espelho.gradle <<'EOF'
+          def espelhar = { repos ->
+            repos.withType(MavenArtifactRepository).configureEach {
+              if (url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+                url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+              }
+            }
+          }
+          allprojects {
+            espelhar(buildscript.repositories)
+            espelhar(repositories)
+          }
+          EOF
+
       - name: Compilar APK
         working-directory: android
         env:
