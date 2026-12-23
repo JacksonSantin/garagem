@@ -31,7 +31,10 @@ export default function App() {
       .catch(() => undefined);
   }, [lembretes]);
 
-  useEffect(() => window.scrollTo(0, 0), [tela]);
+  // Chaves obrigatórias: no Chrome novo scrollTo devolve uma Promise, que o React tentaria chamar como limpeza.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tela]);
 
   // Voltar do Android: fecha o formulário aberto, depois volta à tela inicial, depois sai.
   useEffect(

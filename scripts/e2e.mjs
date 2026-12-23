@@ -11,6 +11,10 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
+  await page.addInitScript(() => {
+    const scroll = window.scrollTo.bind(window);
+    window.scrollTo = (...a) => (scroll(...a), Promise.resolve());
+  });
   await mkdir('test-results', { recursive: true });
   const shot = (n) => page.screenshot({ path: `test-results/${n}.png` });
   const nav = (n) => page.locator('nav').getByRole('button', { name: n }).click();
