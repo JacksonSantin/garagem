@@ -1,4 +1,4 @@
-import type { Categoria, Gasto, Lembrete, Manutencao, Revisao } from './types';
+import type { Calibragem, Categoria, Gasto, Lembrete, Manutencao, Revisao } from './types';
 
 
 const br = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -77,4 +77,25 @@ export function vencendo(lembretes: Lembrete[], km: number, hoje = new Date()) {
   return lembretes.filter(
     (l) => (l.data && parseDia(l.data).getTime() - hoje.getTime() <= 7 * 864e5) || (l.km > 0 && l.km - km <= 1000),
   );
+}
+
+export const DIAS_CALIBRAGEM = 30;
+export const ID_CALIBRAR = 'calibrar';
+
+export const ultimaCalibragem = (lista: Calibragem[]) =>
+  lista.reduce<Calibragem | null>((a, c) => (!a || c.data > a.data ? c : a), null);
+
+/** Lembretes do usuário mais o aviso automático de calibrar, 30 dias após a última calibragem. */
+export function todosLembretes(lembretes: Lembrete[], calibragens: Calibragem[]): Lembrete[] {
+  const ultima = ultimaCalibragem(calibragens);
+  if (!ultima) return lembretes;
+  const d = parseDia(ultima.data);
+  d.setDate(d.getDate() + DIAS_CALIBRAGEM);
+  return [...lembretes, { id: ID_CALIBRAR, titulo: 'Calibrar os pneus', data: isoDia(d), km: 0 }];
+}
+
+/** Compara com a pressão recomendada; até 1 psi de diferença é normal entre calibradores. */
+export function situacaoPneu(psi: number, ideal: number): '' | 'ok' | 'baixo' | 'alto' {
+  if (!psi || !ideal) return '';
+  return psi < ideal - 1 ? 'baixo' : psi > ideal + 1 ? 'alto' : 'ok';
 }

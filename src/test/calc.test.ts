@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lancamentos, notificacoes, proximaRevisao, resumoMes, vencendo } from '../lib/calc';
+import { situacaoPneu, todosLembretes, lancamentos, notificacoes, proximaRevisao, resumoMes, vencendo } from '../lib/calc';
 import { atual, exportar, lerBackup, useStore } from '../lib/store';
 import { modeloDe } from '../data/modelos';
 
@@ -71,5 +71,16 @@ describe('backup', () => {
     useStore.getState().set({ marcados: ['a'] });
     expect(lerBackup(exportar()).carros[0].marcados).toEqual(['a']);
     expect(() => lerBackup('{"app":"outro"}')).toThrow();
+  });
+});
+
+describe('calibragem', () => {
+  const c = (id: string, data: string) => ({ id, data, km: 0, de: 0, dd: 0, te: 0, td: 0, estepe: 0 });
+  it('avisa 30 dias após a mais recente, em qualquer ordem', () => {
+    expect(todosLembretes([], [c('a', '2026-12-10'), c('b', '2026-11-01')])[0].data).toBe('2027-01-09');
+    expect(todosLembretes([], [])).toEqual([]);
+  });
+  it('só julga a pressão quando há medida e referência', () => {
+    expect([situacaoPneu(29, 30), situacaoPneu(26, 30), situacaoPneu(34, 30), situacaoPneu(0, 30), situacaoPneu(30, 0)]).toEqual(['ok', 'baixo', 'alto', '', '']);
   });
 });

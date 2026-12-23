@@ -46,14 +46,14 @@ function itensUp(km: number): { substituir: string[]; inspecionar: string[] } {
 }
 
 const PROBLEMAS_UP = [
-  { titulo: 'Vazamento na bomba d’água', sintoma: 'Nível do líquido de arrefecimento cai.', solucao: 'Trocar juntas ou a bomba. Trocar só a borracha voltou a vazar em um caso.', km: 'Relatos entre 20 mil e 45 mil km (versões e anos variados)', fonte: 'https://www.vwupclube.com.br/thread-3164.html' },
-  { titulo: 'Radiador com vazamento', sintoma: 'Reservatório baixa sem poça no chão; luz de nível acende.', solucao: 'Troca do radiador.', km: 'Sem dado de km', fonte: 'https://www.vwupclube.com.br/thread-4370.html' },
-  { titulo: 'Luz de injeção e sonda lambda', sintoma: 'Luz de injeção volta a acender (1.0 2014).', solucao: 'Sem solução relatada; trocar a sonda não resolveu.', km: '1 relato aos 152 mil km', fonte: OPINAUTOS },
-  { titulo: 'Porta e porta-malas', sintoma: 'Porta do passageiro não trava; porta-malas não abre.', solucao: 'Sem solução relatada.', km: '1 relato aos 113 mil km', fonte: OPINAUTOS },
-  { titulo: 'Não pega e cheiro de gasolina', sintoma: 'Não dá partida, sem força, cheiro forte de combustível.', solucao: 'Sem solução relatada. Com cheiro de gasolina, não insista na partida: chame socorro.', km: '1 relato aos 148 mil km', fonte: OPINAUTOS },
-  { titulo: 'Ruído na embreagem', sintoma: 'Ruído ou rangido ao usar a embreagem.', solucao: 'Sem solução relatada.', km: 'Sem dado de km', fonte: CARROCLUB },
-  { titulo: 'Motor falha ou morre', sintoma: 'Falhas ou motor apaga.', solucao: 'O dono atribuiu a combustível ruim.', km: '1 relato aos 86 mil km', fonte: CARROCLUB },
-  { titulo: 'Vibração na arrancada', sintoma: 'Vibração e ruído ao arrancar (high up! 2014).', solucao: 'Era uma pedra presa no coxim inferior; remover.', km: '1 relato aos 18 mil km', fonte: 'https://www.car.blog.br/2014/11/volkswagen-up-vibracoes-e-ruidos-no.html' },
+  { peca: 'bomba', titulo: 'Vazamento na bomba d’água', sintoma: 'Nível do líquido de arrefecimento cai.', solucao: 'Trocar juntas ou a bomba. Trocar só a borracha voltou a vazar em um caso.', km: 'Relatos entre 20 mil e 45 mil km (versões e anos variados)', fonte: 'https://www.vwupclube.com.br/thread-3164.html' },
+  { peca: 'radiador', titulo: 'Radiador com vazamento', sintoma: 'Reservatório baixa sem poça no chão; luz de nível acende.', solucao: 'Troca do radiador.', km: 'Sem dado de km', fonte: 'https://www.vwupclube.com.br/thread-4370.html' },
+  { peca: 'motor', titulo: 'Luz de injeção e sonda lambda', sintoma: 'Luz de injeção volta a acender (1.0 2014).', solucao: 'Sem solução relatada; trocar a sonda não resolveu.', km: '1 relato aos 152 mil km', fonte: OPINAUTOS },
+  { peca: 'lataria', titulo: 'Porta e porta-malas', sintoma: 'Porta do passageiro não trava; porta-malas não abre.', solucao: 'Sem solução relatada.', km: '1 relato aos 113 mil km', fonte: OPINAUTOS },
+  { peca: 'combustivel', titulo: 'Não pega e cheiro de gasolina', sintoma: 'Não dá partida, sem força, cheiro forte de combustível.', solucao: 'Sem solução relatada. Com cheiro de gasolina, não insista na partida: chame socorro.', km: '1 relato aos 148 mil km', fonte: OPINAUTOS },
+  { peca: 'embreagem', titulo: 'Ruído na embreagem', sintoma: 'Ruído ou rangido ao usar a embreagem.', solucao: 'Sem solução relatada.', km: 'Sem dado de km', fonte: CARROCLUB },
+  { peca: 'motor', titulo: 'Motor falha ou morre', sintoma: 'Falhas ou motor apaga.', solucao: 'O dono atribuiu a combustível ruim.', km: '1 relato aos 86 mil km', fonte: CARROCLUB },
+  { peca: 'motor', titulo: 'Vibração na arrancada', sintoma: 'Vibração e ruído ao arrancar (high up! 2014).', solucao: 'Era uma pedra presa no coxim inferior; remover.', km: '1 relato aos 18 mil km', fonte: 'https://www.car.blog.br/2014/11/volkswagen-up-vibracoes-e-ruidos-no.html' },
 ];
 
 const RECALLS_UP = [
@@ -82,7 +82,7 @@ const GENERICO = {
   specs: '',
   problemas: [] as typeof PROBLEMAS_UP,
   recalls: [] as typeof RECALLS_UP,
-  alerta: undefined as { titulo: string; texto: string } | undefined,
+  alerta: undefined as { peca: string; titulo: string; texto: string } | undefined,
 };
 
 const linhas = (t: string) => t.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -101,7 +101,7 @@ export function modeloDe(carro: Carro): typeof GENERICO {
           recalls: RECALLS_UP,
           alerta:
             carro.ano >= 2013 && carro.ano <= 2017
-              ? { titulo: 'Recall do airbag: risco de morte', texto: 'Confira o chassi na VW: 0800 019 8866' }
+              ? { peca: 'volante', titulo: 'Recall do airbag: risco de morte', texto: 'Confira o chassi na VW: 0800 019 8866' }
               : undefined,
         };
   const sub = linhas(carro.substituir);

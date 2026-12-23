@@ -7,7 +7,7 @@ export interface Campo {
   name: string;
   label: string;
   type?: 'text' | 'number' | 'date' | 'tel' | 'textarea';
-  options?: readonly string[];
+  options?: readonly (string | readonly [valor: string, rotulo: string])[];
   required?: boolean;
 }
 
@@ -64,10 +64,15 @@ export function Form<T extends { id: string }>(props: {
             <label key={c.name}>
               {c.label}
               {c.options ? (
-                <select name={c.name} defaultValue={def || c.options[0]}>
-                  {c.options.map((o) => (
-                    <option key={o}>{o}</option>
-                  ))}
+                <select name={c.name} defaultValue={def || undefined}>
+                  {c.options.map((o) => {
+                    const [valor, rotulo] = typeof o === 'string' ? [o, o] : o;
+                    return (
+                      <option key={valor} value={valor}>
+                        {rotulo}
+                      </option>
+                    );
+                  })}
                 </select>
               ) : c.type === 'textarea' ? (
                 <textarea name={c.name} defaultValue={def} rows={3} />

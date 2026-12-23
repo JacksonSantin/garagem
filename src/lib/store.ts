@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Avaliacao, Carro, Gasto, Lembrete, Manutencao, Oficina, Relato, Revisao } from './types';
+import type { Avaliacao, Calibragem, Carro, Gasto, Lembrete, Manutencao, Oficina, Relato, Revisao } from './types';
 
 /** Tudo que pertence a um carro. */
 export interface CarroDados {
@@ -9,6 +9,7 @@ export interface CarroDados {
   gastos: Gasto[];
   lembretes: Lembrete[];
   relatos: Relato[];
+  calibragens: Calibragem[];
   avaliacao: Avaliacao | null;
   revisoes: Revisao[];
   marcados: string[];
@@ -24,17 +25,17 @@ export interface Dados {
 export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 const vazio = (carro: Carro): CarroDados => ({
-  carro, manutencoes: [], gastos: [], lembretes: [], relatos: [], avaliacao: null, revisoes: [], marcados: [],
+  carro, manutencoes: [], gastos: [], lembretes: [], relatos: [], calibragens: [], avaliacao: null, revisoes: [], marcados: [],
 });
 
 const PRIMEIRO: Carro = {
   id: 'primeiro', nome: 'Volkswagen up! take 1.0 MA', apelido: '', ano: 2015, km: 0, foto: '', modelo: 'VW up! 1.0',
-  intervaloKm: 0, intervaloMeses: 0, substituir: '', inspecionar: '', specs: '', airbagOk: false,
+  intervaloKm: 0, intervaloMeses: 0, substituir: '', inspecionar: '', specs: '', psiDiant: 0, psiTras: 0, airbagOk: false,
 };
 
 export const INICIAL: Dados = { carros: [vazio(PRIMEIRO)], ativo: PRIMEIRO.id, oficinas: [] };
 
-type Listas = 'manutencoes' | 'gastos' | 'lembretes' | 'relatos' | 'oficinas';
+type Listas = 'manutencoes' | 'gastos' | 'lembretes' | 'relatos' | 'calibragens' | 'oficinas';
 type Item = { id: string };
 
 interface Store extends Dados {
@@ -110,7 +111,7 @@ export function exportar(): string {
 export function lerBackup(texto: string): Dados {
   const json = JSON.parse(texto);
   const d = json?.dados;
-  const listas = ['manutencoes', 'gastos', 'lembretes', 'relatos', 'revisoes', 'marcados'];
+  const listas = ['manutencoes', 'gastos', 'lembretes', 'relatos', 'calibragens', 'revisoes', 'marcados'];
   const carroOk = (c: any) => typeof c?.carro?.id === 'string' && typeof c.carro.km === 'number' && listas.every((k) => Array.isArray(c[k]));
   if (json?.app !== 'garagem' || !Array.isArray(d?.oficinas) || !d.carros?.length || !d.carros.every(carroOk)) {
     throw new Error('Arquivo não é um backup do Garagem.');

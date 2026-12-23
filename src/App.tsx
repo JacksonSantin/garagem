@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Car, Menu, TriangleAlert, Wallet, Wrench } from 'lucide-react';
+import { ArrowLeft, Box, Car, Menu, TriangleAlert, Wallet, Wrench } from 'lucide-react';
 import { CarroScreen } from './screens/Carro';
 import { RevisaoScreen } from './screens/Revisao';
 import { ProblemasScreen } from './screens/Problemas';
@@ -8,9 +8,12 @@ import { MaisScreen } from './screens/Mais';
 import { CompartilharScreen } from './screens/Compartilhar';
 import { onBackButton, syncNotifications } from './lib/native';
 import { useStore } from './lib/store';
+import { todosLembretes } from './lib/calc';
+import { PecasScreen } from './screens/Pecas';
 
 const NAV = [
   ['carro', 'Meu Carro', Car],
+  ['pecas', 'Peças 3D', Box],
   ['revisao', 'Revisão', Wrench],
   ['problemas', 'Problemas', TriangleAlert],
   ['gastos', 'Gastos', Wallet],
@@ -22,7 +25,7 @@ export default function App() {
   const [tela, setTela] = useState<Tela>('carro');
   // Texto serializado: só reagenda quando algum lembrete muda de fato.
   const lembretes = useStore((s) =>
-    JSON.stringify(s.carros.flatMap((c) => c.lembretes.map((l) => (s.carros.length > 1 ? { ...l, titulo: `${c.carro.nome}: ${l.titulo}` } : l)))),
+    JSON.stringify(s.carros.flatMap((c) => todosLembretes(c.lembretes, c.calibragens).map((l) => (s.carros.length > 1 ? { ...l, titulo: `${c.carro.nome}: ${l.titulo}` } : l)))),
   );
 
   useEffect(() => {
@@ -58,6 +61,7 @@ export default function App() {
           </button>
         )}
         {tela === 'carro' && <CarroScreen ir={setTela} />}
+        {tela === 'pecas' && <PecasScreen />}
         {tela === 'revisao' && <RevisaoScreen />}
         {tela === 'problemas' && <ProblemasScreen />}
         {tela === 'gastos' && <GastosScreen />}

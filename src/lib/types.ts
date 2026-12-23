@@ -7,9 +7,14 @@ export interface Carro {
   modelo: (typeof MODELOS_NOMES)[number];
   /** 0 ou vazio = usa o padrão do modelo. */
   intervaloKm: number; intervaloMeses: number; substituir: string; inspecionar: string; specs: string;
+  /** Pressão recomendada em psi (etiqueta do carro); 0 = não informada. */
+  psiDiant: number; psiTras: number;
   airbagOk: boolean;
 }
-export interface Manutencao { id: string; titulo: string; data: string; km: number; valor: number; obs: string }
+export const RODAS = [['de', 'Diant. esquerda'], ['dd', 'Diant. direita'], ['te', 'Tras. esquerda'], ['td', 'Tras. direita']] as const;
+/** Pressões em psi; 0 = não medido. */
+export interface Calibragem { id: string; data: string; km: number; de: number; dd: number; te: number; td: number; estepe: number }
+export interface Manutencao { id: string; titulo: string; data: string; km: number; valor: number; obs: string; /** id em data/pecas.ts */ peca?: string }
 export interface Gasto { id: string; categoria: Categoria; data: string; valor: number; obs: string }
 export interface Lembrete { id: string; titulo: string; data: string; km: number }
 export interface Relato { id: string; titulo: string; detalhe: string; data: string; km: number }

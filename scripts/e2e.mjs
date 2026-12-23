@@ -5,9 +5,10 @@ import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
 const server = await preview({ preview: { port: 4174 } });
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' });
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(8000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
@@ -31,6 +32,38 @@ try {
   await salvar();
   await page.getByText('Troca de óleo e filtro').waitFor();
   await shot('carro');
+
+  await nav('Peças 3D');
+  await page.locator('.cena[data-pronta=true] canvas').waitFor();
+  await page.waitForTimeout(1500);
+  await shot('3d');
+  // Toca na roda dianteira, em primeiro plano na vista inicial.
+  const box = await page.locator('.cena canvas').boundingBox();
+  await page.mouse.click(box.x + box.width * 0.61, box.y + box.height * 0.66);
+  await page.getByRole('button', { name: 'Fechar peça' }).click();
+  await page.getByLabel('Mostrar a lataria').click();
+  await page.waitForTimeout(1500);
+  await shot('3d-lataria');
+  await page.getByLabel('Ver por dentro').click();
+  await page.getByLabel('Desmontar').fill('1');
+  await page.waitForTimeout(2000);
+  await shot('3d-desmontado');
+  await page.getByLabel('Desmontar').fill('0');
+  await page.getByRole('button', { name: /Freios dianteiros/ }).click();
+  await page.getByRole('button', { name: 'Troquei' }).click();
+  await salvar();
+  await page.locator('.linha', { hasText: 'Troca: Freios dianteiros' }).waitFor();
+  await page.waitForTimeout(1500);
+  await shot('3d-peca');
+  await page.getByRole('button', { name: 'Fechar peça' }).click();
+  await page.getByRole('button', { name: /Pneus e rodas/ }).click();
+  await page.getByRole('button', { name: 'Registrar calibragem' }).click();
+  for (const r of ['Diant. esquerda', 'Diant. direita', 'Tras. esquerda', 'Tras. direita']) await page.getByLabel(r).fill('30');
+  await shot('calibragem');
+  await salvar();
+  await page.getByText('Última calibragem').waitFor();
+  await page.waitForTimeout(1500);
+  await shot('pneus');
 
   await nav('Revisão');
   await page.locator('.check').first().click();

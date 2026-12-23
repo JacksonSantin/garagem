@@ -4,19 +4,22 @@ import { Form, Tabs, type Campo } from '../components/ui';
 import { CarArt } from '../components/CarArt';
 import { atual, useGaragem } from '../lib/store';
 import { CarroForm } from '../components/CarroForm';
+import { PECAS } from '../data/pecas';
 import { modeloDe } from '../data/modelos';
-import { dataFmt, kmFmt, lancamentos, money, proximaRevisao, vencendo } from '../lib/calc';
+import { dataFmt, kmFmt, lancamentos, ID_CALIBRAR, money, proximaRevisao, todosLembretes, vencendo } from '../lib/calc';
 import { CATEGORIAS, type Gasto, type Lembrete, type Manutencao } from '../lib/types';
 import type { Tela } from '../App';
 
-const campos = {
-  Manutenções: [
+export const camposManutencao = [
     { name: 'titulo', label: 'O que foi feito', required: true },
     { name: 'data', label: 'Data', type: 'date', required: true },
     { name: 'km', label: 'Km', type: 'number', required: true },
     { name: 'valor', label: 'Valor (R$)', type: 'number' },
+    { name: 'peca', label: 'Peça', options: [['', 'Outra'], ...PECAS.map((p) => [p.id, p.nome] as const)] },
     { name: 'obs', label: 'Observação', type: 'textarea' },
-  ],
+  ] satisfies Campo[];
+const campos = {
+  Manutenções: camposManutencao,
   Despesas: [
     { name: 'categoria', label: 'Categoria', options: CATEGORIAS },
     { name: 'valor', label: 'Valor (R$)', type: 'number', required: true },
@@ -50,7 +53,7 @@ export function CarroScreen({ ir }: { ir: (t: Tela) => void }) {
   const [editCarro, setEditCarro] = useState(false);
   const modelo = modeloDe(s.carro);
   const rev = proximaRevisao(s.carro.km, s.revisoes, modelo.intervalo);
-  const alertas = vencendo(s.lembretes, s.carro.km);
+  const alertas = vencendo(todosLembretes(s.lembretes, s.calibragens), s.carro.km);
   const total = lancamentos(s.gastos, s.manutencoes).reduce((a, x) => a + x.valor, 0);
   const lista = [...s[LISTA[aba]]].sort((a, b) => b.data.localeCompare(a.data));
 
@@ -118,7 +121,7 @@ export function CarroScreen({ ir }: { ir: (t: Tela) => void }) {
         </div>
       )}
       {alertas.map((a) => (
-        <button key={a.id} className="banner warn" onClick={() => setAba('Alertas')}>
+        <button key={a.id} className="banner warn" onClick={() => (a.id === ID_CALIBRAR ? ir('pecas') : setAba('Alertas'))}>
           <AlertTriangle size={20} />
           <span>
             <strong>{a.titulo}</strong>
