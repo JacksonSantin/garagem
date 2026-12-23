@@ -9,15 +9,15 @@ type V3 = [number, number, number];
 const EIXO_D = 1.2;
 const EIXO_T = -1.2;
 const RAIO = 0.29;
-const LARANJA = new THREE.Color(0xfa7d1e);
+const ROXO = new THREE.Color(0x9b6dff);
 
-/** Para onde cada peça vai quando o carro é "desmontado". */
+/** Vista explodida: abre mais na vertical, porque a tela do celular é alta. */
 const AFASTAR: Record<string, V3> = {
-  oleo: [0.3, -0.25, 0], motor: [0.35, 0.35, 0], velas: [0.35, 0.95, 0], correia: [0.35, 0.35, 0.55], bomba: [0.7, 0.45, 0.6],
-  filtro_ar: [0.35, 1.2, 0], radiador: [0.95, 0.1, 0], combustivel: [-0.1, -0.15, 0], escape: [-0.5, -0.2, 0],
-  fluido: [-0.1, 0.75, 0], freio_mao: [0, 0.35, 0], direcao: [-0.1, 0.05, 0], cambio: [0.35, 0.1, -0.6],
-  embreagem: [0.35, 0.25, -0.3], semieixo: [-0.15, -0.2, 0], bateria: [0.1, 0.65, -0.45], volante: [0, 0.4, 0],
-  ar: [-0.05, 0.6, 0], palhetas: [0.1, 1.45, 0], lataria: [0, 1.25, 0], luzes: [0, 0, 0],
+  oleo: [0.35, -0.75, 0], motor: [0.35, 0.3, 0], velas: [0.35, 0.85, 0], correia: [0.45, 0.25, 0.75], bomba: [0.75, 0, 0.85],
+  filtro_ar: [0.3, 1.3, 0], radiador: [1.05, -0.05, 0], combustivel: [-0.15, 0.15, 0], escape: [-0.25, -0.75, 0],
+  fluido: [-0.2, 1.1, 0.35], freio_mao: [0, 0.6, 0], direcao: [-0.35, -0.35, 0], cambio: [0.35, 0, -0.75],
+  embreagem: [0.35, 0.25, -0.38], semieixo: [0, -0.55, 0], bateria: [0.25, 1, -0.6], volante: [-0.15, 0.55, 0],
+  ar: [-0.35, 0.85, -0.25], palhetas: [0.15, 1.45, 0], lataria: [-0.1, 1.85, 0], luzes: [0, 0.1, 0],
 };
 
 const metal = (color: number, roughness = 0.45, metalness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -134,12 +134,15 @@ function roda() {
 export interface Cena {
   selecionar: (id: string | null) => void;
   filtrar: (ids: string[] | null) => void;
-  desmontar: (t: number) => void;
+  desmontar: (aberto: boolean) => void;
+  /** Cor do estado de cada peça, em hexadecimal; sem cor = aparência natural. */
+  colorir: (cores: Record<string, string>) => void;
   lataria: (visivel: boolean) => void;
   destruir: () => void;
 }
 
-export async function criarCena(tela: HTMLElement, aoTocar: (id: string | null) => void): Promise<Cena> {
+/** `camada` contém um botão [data-peca] e uma linha [data-linha] por peça; a cena só os posiciona. */
+export async function criarCena(tela: HTMLElement, camada: HTMLElement, aoTocar: (id: string | null) => void): Promise<Cena> {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -321,6 +324,8 @@ export async function criarCena(tela: HTMLElement, aoTocar: (id: string | null) 
     return !filtro || filtro.includes(id) ? 1 : 0.1;
   };
 
+  let cores: Record<string, string> = {};
+  const tinta = new THREE.Color();
   const pintar = () => {
     for (const [id, mats] of materiais) {
       const op = opacidade(id);
@@ -329,9 +334,12 @@ export async function criarCena(tela: HTMLElement, aoTocar: (id: string | null) 
         m.opacity = op;
         m.depthWrite = op === 1;
         const destaque = id === selecionada;
-        m.color.copy(destaque ? LARANJA : m.userData.cor);
-        m.emissive.copy(destaque ? LARANJA : m.userData.emissive);
-        m.emissiveIntensity = destaque ? 0.38 : m.userData.intensidade;
+        const cor = cores[id];
+        m.color.copy(m.userData.cor);
+        if (destaque && !cor) m.color.lerp(ROXO, 0.7);
+        else if (cor && id !== 'lataria') m.color.lerp(tinta.set(cor), 0.72);
+        m.emissive.copy(destaque || cor ? tinta.set(cor ?? '#9b6dff') : m.userData.emissive);
+        m.emissiveIntensity = destaque ? 0.4 : cor ? 0.14 : m.userData.intensidade;
         m.needsUpdate = true;
       }
     }
@@ -350,7 +358,7 @@ export async function criarCena(tela: HTMLElement, aoTocar: (id: string | null) 
 
   const enquadrar = () => {
     if (!selecionada) {
-      foco = { alvo: CENTRO.clone().setY(CENTRO.y + aberturaAlvo * 0.35), dist: distanciaTotal() };
+      foco = { alvo: CENTRO.clone().setY(CENTRO.y + aberturaAlvo * 0.42), dist: distanciaTotal() };
       return;
     }
     const g = pecas.get(selecionada)!;
@@ -364,7 +372,40 @@ export async function criarCena(tela: HTMLElement, aoTocar: (id: string | null) 
     foco = { alvo: caixa3.getCenter(new THREE.Vector3()), dist: Math.min(distanciaTotal(), Math.max(1.9, raio * 4.2)) };
   };
   // Em tela estreita o carro inteiro só cabe com a câmera mais longe.
-  const distanciaTotal = () => (5.4 + aberturaAlvo * 2.2) * Math.max(1, 1.42 / camera.aspect);
+  const distanciaTotal = () => (5.4 + aberturaAlvo * 2.6) * Math.max(1, 1.42 / camera.aspect);
+
+  // Números nas margens, ligados por uma linha ao centro da peça, como em um desenho técnico.
+  const caixaPeca = new THREE.Box3();
+  const ponto = new THREE.Vector3();
+  const numerar = () => {
+    const mostrar = abertura > 0.6 && !selecionada;
+    camada.style.opacity = mostrar ? '1' : '0';
+    camada.style.visibility = mostrar ? 'visible' : 'hidden';
+    if (!mostrar) return;
+    const { clientWidth: w, clientHeight: h } = tela;
+    const itens = [...camada.querySelectorAll<HTMLElement>('[data-peca]')].map((botao) => {
+      const id = botao.dataset.peca!;
+      const g = pecas.get(id)!;
+      // Peças repetidas (rodas, freios) apontam para a unidade mais próxima da câmera.
+      let alvo: THREE.Object3D = g;
+      if (g.children[0]?.userData.afastar) alvo = g.children.reduce((a, o) => (o.position.distanceTo(camera.position) < a.position.distanceTo(camera.position) ? o : a));
+      caixaPeca.setFromObject(alvo).getCenter(ponto).project(camera);
+      return { id, botao, x: ((ponto.x + 1) / 2) * w, y: ((1 - ponto.y) / 2) * h };
+    });
+    itens.sort((a, b) => a.x - b.x);
+    const meio = Math.ceil(itens.length / 2);
+    [itens.slice(0, meio), itens.slice(meio)].forEach((lado, direita) => {
+      lado.sort((a, b) => a.y - b.y);
+      const passoY = (h - 24) / Math.max(lado.length, 1);
+      lado.forEach((it, i) => {
+        const x = direita ? w - 20 : 20;
+        const y = 12 + passoY * (i + 0.5);
+        it.botao.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+        const linha = camada.querySelector(`[data-linha="${it.id}"]`)!;
+        for (const [k, v] of Object.entries({ x1: x + (direita ? -13 : 13), y1: y, x2: it.x, y2: it.y })) linha.setAttribute(k, v.toFixed(1));
+      });
+    });
+  };
 
   const pedir = () => {
     if (!quadro && vivo) quadro = requestAnimationFrame(passo);
@@ -373,7 +414,7 @@ export async function criarCena(tela: HTMLElement, aoTocar: (id: string | null) 
     quadro = 0;
     let animando = false;
     if (Math.abs(abertura - aberturaAlvo) > 0.002) {
-      abertura += (aberturaAlvo - abertura) * 0.18;
+      abertura += (aberturaAlvo - abertura) * 0.1;
       animando = true;
     } else abertura = aberturaAlvo;
     posicionar();
@@ -387,6 +428,7 @@ export async function criarCena(tela: HTMLElement, aoTocar: (id: string | null) 
     }
     orbita.update();
     renderer.render(cena, camera);
+    numerar();
     if (animando) pedir();
   }
   orbita.addEventListener('start', () => (foco = null));
@@ -440,8 +482,13 @@ export async function criarCena(tela: HTMLElement, aoTocar: (id: string | null) 
       pintar();
       pedir();
     },
-    desmontar(t) {
-      aberturaAlvo = t;
+    colorir(novas) {
+      cores = novas;
+      pintar();
+      pedir();
+    },
+    desmontar(aberto) {
+      aberturaAlvo = aberto ? 1 : 0;
       enquadrar();
       pedir();
     },

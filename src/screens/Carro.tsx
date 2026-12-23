@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, Camera, ChevronRight, Pencil, Plus, Share2, Wrench } from 'lucide-react';
 import { Form, Tabs, type Campo } from '../components/ui';
 import { CarArt } from '../components/CarArt';
-import { atual, useGaragem } from '../lib/store';
+import { registrarServico, useGaragem } from '../lib/store';
 import { CarroForm } from '../components/CarroForm';
 import { PECAS } from '../data/pecas';
 import { modeloDe } from '../data/modelos';
@@ -16,6 +16,7 @@ export const camposManutencao = [
     { name: 'km', label: 'Km', type: 'number', required: true },
     { name: 'valor', label: 'Valor (R$)', type: 'number' },
     { name: 'peca', label: 'Peça', options: [['', 'Outra'], ...PECAS.map((p) => [p.id, p.nome] as const)] },
+    { name: 'tipo', label: 'Tipo', options: ['Troca', 'Conserto', 'Verificação'] },
     { name: 'obs', label: 'Observação', type: 'textarea' },
   ] satisfies Campo[];
 const campos = {
@@ -155,11 +156,7 @@ export function CarroScreen({ ir }: { ir: (t: Tela) => void }) {
           title={aba === 'Manutenções' ? 'Manutenção' : aba === 'Despesas' ? 'Despesa' : 'Alerta'}
           campos={campos[aba]}
           item={edit}
-          onSave={(item) => {
-            s.salvar(LISTA[aba], item as { id: string });
-            const km = (item as Partial<Manutencao>).km ?? 0;
-            if (aba === 'Manutenções' && km > s.carro.km) s.set({ carro: { ...atual().carro, km } });
-          }}
+          onSave={(item) => (aba === 'Manutenções' ? registrarServico(item as Manutencao) : s.salvar(LISTA[aba], item as { id: string }))}
           onDelete={(id) => s.remover(LISTA[aba], id)}
           onClose={() => setEdit(null)}
         />

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Avaliacao, Calibragem, Carro, Gasto, Lembrete, Manutencao, Oficina, Relato, Revisao } from './types';
+import type { Avaliacao, Calibragem, Carro, Gasto, Lembrete, Manutencao, Oficina, Prazo, Relato, Revisao } from './types';
 
 /** Tudo que pertence a um carro. */
 export interface CarroDados {
@@ -13,6 +13,10 @@ export interface CarroDados {
   avaliacao: Avaliacao | null;
   revisoes: Revisao[];
   marcados: string[];
+  /** Peças que o dono marcou à mão; o próximo serviço na peça limpa a marca. */
+  marcas: Record<string, 'amarelo' | 'vermelho'>;
+  /** Prazos ajustados pelo dono, por peça. */
+  prazos: Record<string, Prazo>;
 }
 
 /** Oficinas valem para todos os carros. */
@@ -25,7 +29,7 @@ export interface Dados {
 export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 const vazio = (carro: Carro): CarroDados => ({
-  carro, manutencoes: [], gastos: [], lembretes: [], relatos: [], calibragens: [], avaliacao: null, revisoes: [], marcados: [],
+  carro, manutencoes: [], gastos: [], lembretes: [], relatos: [], calibragens: [], avaliacao: null, revisoes: [], marcados: [], marcas: {}, prazos: {},
 });
 
 const PRIMEIRO: Carro = {
@@ -112,9 +116,22 @@ export function lerBackup(texto: string): Dados {
   const json = JSON.parse(texto);
   const d = json?.dados;
   const listas = ['manutencoes', 'gastos', 'lembretes', 'relatos', 'calibragens', 'revisoes', 'marcados'];
-  const carroOk = (c: any) => typeof c?.carro?.id === 'string' && typeof c.carro.km === 'number' && listas.every((k) => Array.isArray(c[k]));
+  const carroOk = (c: any) => typeof c?.carro?.id === 'string' && typeof c.carro.km === 'number' && c.marcas && c.prazos && listas.every((k) => Array.isArray(c[k]));
   if (json?.app !== 'garagem' || !Array.isArray(d?.oficinas) || !d.carros?.length || !d.carros.every(carroOk)) {
     throw new Error('Arquivo não é um backup do Garagem.');
   }
   return d;
+}
+
+/** Salva o serviço, atualiza o km do carro e limpa a marca manual da peça. */
+export function registrarServico(m: Manutencao) {
+  const { salvar, set } = useStore.getState();
+  const novo = !atual().manutencoes.some((x) => x.id === m.id);
+  salvar('manutencoes', m);
+  const { carro, marcas } = atual();
+  if (m.km > carro.km) set({ carro: { ...carro, km: m.km } });
+  if (novo && m.peca && marcas[m.peca]) {
+    const { [m.peca]: _, ...resto } = marcas;
+    set({ marcas: resto });
+  }
 }
