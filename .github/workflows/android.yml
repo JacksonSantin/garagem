@@ -67,7 +67,7 @@ jobs:
             echo "::error::Secrets de assinatura ausentes: APK compilado, mas nada publicado."
             exit 1
           fi
-          cp android/app/build/outputs/apk/release/app-release.apk GaragemUp-1.0.0.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Garagem-1.0.0.apk
           printf '%s\n' "${MENSAGEM:-Build manual}" > notas.md
-          gh release create "v1.0.0-build.${{ github.run_number }}" GaragemUp-1.0.0.apk \
-            --title "Garagem Up 1.0.0 · build ${{ github.run_number }}" --notes-file notas.md --latest
+          gh release create "v1.0.0-build.${{ github.run_number }}" Garagem-1.0.0.apk \
+            --title "Garagem 1.0.0 · build ${{ github.run_number }}" --notes-file notas.md --latest

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, TrendingDown, TrendingUp } from 'lucide-react';
-import { useStore } from '../lib/store';
+import { useGaragem } from '../lib/store';
 import { isoDia, lancamentos, money, parseDia, resumoMes } from '../lib/calc';
 import type { Categoria } from '../lib/types';
 
@@ -10,7 +10,7 @@ export const CORES: Record<Categoria, string> = {
 };
 
 export function GastosScreen() {
-  const s = useStore();
+  const s = useGaragem();
   const [mes, setMes] = useState(isoDia(new Date()).slice(0, 7));
   const r = resumoMes(lancamentos(s.gastos, s.manutencoes), mes);
   const max = Math.max(1, ...r.porDia.map(([, v]) => v));

@@ -13,13 +13,13 @@ import {
 
 const releasePayload = {
   tag_name: 'v1.0.0-build.12',
-  name: 'Garagem Up 1.0.0 (build 12)',
+  name: 'Garagem 1.0.0 (build 12)',
   body: 'Novidades:\n- Bonecos 3D',
   draft: false,
-  html_url: 'https://github.com/JacksonSantin/garagem-up/releases/tag/v1.0.0-build.12',
+  html_url: 'https://github.com/JacksonSantin/garagem/releases/tag/v1.0.0-build.12',
   published_at: '2026-12-20T10:00:00Z',
   assets: [
-    { name: 'GaragemUp-1.0.0.apk', size: 7_000_000, browser_download_url: 'https://github.com/JacksonSantin/garagem-up/releases/download/v1.0.0-build.12/GaragemUp-1.0.0.apk' },
+    { name: 'Garagem-1.0.0.apk', size: 7_000_000, browser_download_url: 'https://github.com/JacksonSantin/garagem/releases/download/v1.0.0-build.12/Garagem-1.0.0.apk' },
     { name: 'source.zip', size: 100, browser_download_url: 'https://example.com/source.zip' },
   ],
 };
@@ -53,11 +53,11 @@ describe('updater', () => {
     expect(release.tag).toBe('v1.0.0-build.12');
     expect(release.versionName).toBe('1.0.0');
     expect(release.build).toBe(12);
-    expect(release.apkName).toBe('GaragemUp-1.0.0.apk');
-    expect(release.apkUrl).toContain('GaragemUp-1.0.0.apk');
+    expect(release.apkName).toBe('Garagem-1.0.0.apk');
+    expect(release.apkUrl).toContain('Garagem-1.0.0.apk');
     expect(release.size).toBe(7_000_000);
     expect(release.notes).toContain('Bonecos 3D');
-    expect(release.title).toBe('Garagem Up 1.0.0 (build 12)');
+    expect(release.title).toBe('Garagem 1.0.0 (build 12)');
   });
 
   it('rejeita payloads inválidos, rascunhos e releases sem tag de build', () => {

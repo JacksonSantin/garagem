@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { Download, Phone, Plus, Share2, Star, Upload } from 'lucide-react';
 import { Form } from '../components/ui';
 import { UpdatePanel } from '../components/UpdatePanel';
-import { exportar, lerBackup, useStore } from '../lib/store';
+import { exportar, lerBackup, useGaragem } from '../lib/store';
+import { CarroForm } from '../components/CarroForm';
 import { isoDia } from '../lib/calc';
 import { shareFile } from '../lib/native';
-import type { Oficina } from '../lib/types';
+import type { Carro, Oficina } from '../lib/types';
 import type { Tela } from '../App';
 
 export function MaisScreen({ ir }: { ir: (t: Tela) => void }) {
-  const s = useStore();
+  const s = useGaragem();
   const [edit, setEdit] = useState<Partial<Oficina> | null>(null);
+  const [carro, setCarro] = useState<Partial<Carro> | null>(null);
 
   return (
     <>
@@ -18,6 +20,19 @@ export function MaisScreen({ ir }: { ir: (t: Tela) => void }) {
       <button className="btn btn-primary" onClick={() => ir('compartilhar')}>
         <Share2 size={17} /> Histórico para venda
       </button>
+
+      <div className="row between">
+        <h3>Meus carros</h3>
+        <button className="chip" onClick={() => setCarro({})}>
+          <Plus size={15} /> Novo
+        </button>
+      </div>
+      {s.carros.map(({ carro: c }) => (
+        <button key={c.id} className="card item" onClick={() => setCarro(c)}>
+          <strong>{c.nome}</strong>
+          <small>{[c.ano || '', c.id === s.carro.id ? 'selecionado' : ''].filter(Boolean).join(' · ')}</small>
+        </button>
+      ))}
 
       <div className="row between">
         <h3>Minhas oficinas</h3>
@@ -46,7 +61,7 @@ export function MaisScreen({ ir }: { ir: (t: Tela) => void }) {
       <p className="muted">Os dados ficam só neste aparelho. Exporte de vez em quando para não perder o histórico.</p>
       <button
         className="btn"
-        onClick={() => void shareFile(`garagem-up-${isoDia(new Date())}.json`, exportar()).catch(() => undefined)}
+        onClick={() => void shareFile(`garagem-${isoDia(new Date())}.json`, exportar()).catch(() => undefined)}
       >
         <Download size={17} /> Exportar dados
       </button>
@@ -62,9 +77,9 @@ export function MaisScreen({ ir }: { ir: (t: Tela) => void }) {
             if (!f) return;
             try {
               const dados = lerBackup(await f.text());
-              if (confirm('Substituir todos os dados atuais pelos do backup?')) s.set(dados);
+              if (confirm('Substituir todos os dados atuais pelos do backup?')) s.restaurar(dados);
             } catch {
-              alert('Arquivo não é um backup válido do Garagem Up.');
+              alert('Arquivo não é um backup válido do Garagem.');
             }
             input.value = '';
           }}
@@ -72,6 +87,8 @@ export function MaisScreen({ ir }: { ir: (t: Tela) => void }) {
       </label>
 
       <UpdatePanel />
+
+      {carro && <CarroForm carro={carro} onClose={() => setCarro(null)} />}
 
       {edit && (
         <Form<Oficina>

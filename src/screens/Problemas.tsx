@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { ExternalLink, Plus } from 'lucide-react';
 import { Form, Tabs } from '../components/ui';
-import { useStore } from '../lib/store';
+import { useGaragem } from '../lib/store';
 import { dataFmt, kmFmt } from '../lib/calc';
-import { PROBLEMAS, RECALLS } from '../data/up';
+import { modeloDe } from '../data/modelos';
 import type { Avaliacao, Relato } from '../lib/types';
 
 const NOTAS = [
@@ -20,7 +20,8 @@ const Fonte = ({ url }: { url: string }) => (
 );
 
 export function ProblemasScreen() {
-  const s = useStore();
+  const s = useGaragem();
+  const { problemas, recalls } = modeloDe(s.carro);
   const [aba, setAba] = useState<'Problemas' | 'Recalls' | 'Meus relatos' | 'Avaliação'>('Problemas');
   const [edit, setEdit] = useState<Partial<Relato> | null>(null);
   const av: Avaliacao = s.avaliacao ?? { conforto: 5, consumo: 5, desempenho: 5, manutencao: 5, compraria: true };
@@ -31,8 +32,9 @@ export function ProblemasScreen() {
       <h1>Problemas do modelo</h1>
       <Tabs items={['Problemas', 'Recalls', 'Meus relatos', 'Avaliação']} value={aba} onChange={setAba} />
 
+      {aba === 'Problemas' && !problemas.length && <p className="empty">Sem pesquisa para este modelo. Use “Meus relatos”.</p>}
       {aba === 'Problemas' &&
-        PROBLEMAS.map((p) => (
+        problemas.map((p) => (
           <details key={p.titulo} className="card">
             <summary>
               <strong>{p.titulo}</strong>
@@ -50,8 +52,9 @@ export function ProblemasScreen() {
 
       {aba === 'Recalls' && (
         <>
-          <p className="muted">Confira pelo chassi em uma concessionária ou no 0800 019 8866 se o seu carro está incluído e se o reparo já foi feito.</p>
-          {RECALLS.map((r) => (
+          <p className="muted">Confira pelo chassi em uma concessionária se o seu carro está incluído e se o reparo já foi feito.</p>
+          {!recalls.length && <p className="empty">Nenhum recall cadastrado para este modelo.</p>}
+          {recalls.map((r) => (
             <div key={r.titulo} className="card">
               <strong>{r.titulo}</strong>
               <p>{r.detalhe}</p>

@@ -9,10 +9,10 @@ def appVersionCode = (project.findProperty("versionCode") ?: "1").toString().toI
 def appVersionName = (project.findProperty("versionName") ?: "1.0.0").toString()
 
 android {
-    namespace = "com.garagemup.app"
+    namespace = "com.garagem.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.garagemup.app"
+        applicationId "com.garagem.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Versão pode ser sobrescrita pelo CI: ./gradlew assembleRelease -PversionCode=42 -PversionName=1.0.0

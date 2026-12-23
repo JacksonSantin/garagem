@@ -100,7 +100,7 @@ export function UpdatePanel() {
         setPermissionNeeded(true);
         setInstallMsg({
           kind: 'warn',
-          text: 'O Android precisa da sua permissão para instalar apps desconhecidos a partir do Garagem Up.',
+          text: 'O Android precisa da sua permissão para instalar apps desconhecidos a partir do Garagem.',
         });
       } else {
         setPermissionNeeded(false);
@@ -153,7 +153,7 @@ export function UpdatePanel() {
             <Smartphone size={18} />
           </span>
           <div className="setting-copy">
-            <strong>Garagem Up {installedLabel}</strong>
+            <strong>Garagem {installedLabel}</strong>
             <span>
               {installed
                 ? installed.native
@@ -250,7 +250,7 @@ export function UpdatePanel() {
               <div className="notice notice-warn update-notice">
                 <Shield size={17} />
                 <p>
-                  Permita “instalar apps desconhecidos” para o Garagem Up nas configurações do Android e volte para
+                  Permita “instalar apps desconhecidos” para o Garagem nas configurações do Android e volte para
                   concluir a instalação.
                 </p>
               </div>

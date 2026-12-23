@@ -66,6 +66,8 @@ button, label.btn, label.icon { cursor: pointer; }
 .right { text-align: right; }
 .big { font: 800 30px 'Outfit Variable', sans-serif; }
 .green { color: var(--green); }
+.wrap { flex-wrap: wrap; }
+.pre { white-space: pre-line; }
 .orange { color: var(--orange); }
 .purple { color: var(--purple); }
 .empty { color: var(--muted); text-align: center; padding: 28px 0; }
@@ -138,6 +140,8 @@ input[type='range'], input[type='checkbox'] { accent-color: var(--purple); }
 .notice svg { flex: none; }
 .notice-warn { background: rgba(250, 125, 30, 0.14); }
 .pill { border-radius: 99px; padding: 3px 10px; font-size: 11px; font-weight: 700; background: rgba(250, 125, 30, 0.2); color: var(--orange); }
+button.pill { border: 1px solid transparent; padding: 7px 12px; }
+.pill-off { background: var(--glass); color: var(--muted); }
 .pill-done { background: rgba(47, 211, 154, 0.16); color: var(--green); }
 .update-notes { white-space: pre-wrap; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .progress-track { height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; }

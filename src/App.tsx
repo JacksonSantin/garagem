@@ -20,11 +20,14 @@ export type Tela = (typeof NAV)[number][0] | 'compartilhar';
 
 export default function App() {
   const [tela, setTela] = useState<Tela>('carro');
-  const lembretes = useStore((s) => s.lembretes);
+  // Texto serializado: só reagenda quando algum lembrete muda de fato.
+  const lembretes = useStore((s) =>
+    JSON.stringify(s.carros.flatMap((c) => c.lembretes.map((l) => (s.carros.length > 1 ? { ...l, titulo: `${c.carro.nome}: ${l.titulo}` } : l)))),
+  );
 
   useEffect(() => {
-    void syncNotifications(lembretes)
-      .then((ok) => ok || alert('Permita as notificações do Garagem Up para receber os alertas por data.'))
+    void syncNotifications(JSON.parse(lembretes))
+      .then((ok) => ok || alert('Permita as notificações do Garagem para receber os alertas por data.'))
       .catch(() => undefined);
   }, [lembretes]);
 

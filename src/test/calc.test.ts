@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { lancamentos, notificacoes, proximaRevisao, resumoMes, vencendo } from '../lib/calc';
-import { exportar, lerBackup, useStore } from '../lib/store';
+import { atual, exportar, lerBackup, useStore } from '../lib/store';
+import { modeloDe } from '../data/modelos';
 
 describe('proximaRevisao', () => {
   const hoje = new Date(2026, 11, 23);
+  const semestral = { km: 10000, meses: 6 };
   it('usa o próximo marco de 10 mil km sem histórico', () => {
-    expect(proximaRevisao(34732, [], hoje)).toMatchObject({ alvo: 40000, faltam: 5268, status: 'em dia' });
+    expect(proximaRevisao(34732, [], semestral, hoje)).toMatchObject({ alvo: 40000, faltam: 5268, status: 'em dia' });
   });
   it('atrasa por km ou por 6 meses', () => {
-    expect(proximaRevisao(51000, [{ km: 40000, data: '2026-10-01' }], hoje).status).toBe('atrasada');
-    expect(proximaRevisao(41000, [{ km: 40000, data: '2026-06-01' }], hoje).status).toBe('atrasada');
-    expect(proximaRevisao(49500, [{ km: 40000, data: '2026-10-01' }], hoje).status).toBe('perto');
+    expect(proximaRevisao(51000, [{ km: 40000, data: '2026-10-01' }], semestral, hoje).status).toBe('atrasada');
+    expect(proximaRevisao(41000, [{ km: 40000, data: '2026-06-01' }], semestral, hoje).status).toBe('atrasada');
+    expect(proximaRevisao(49500, [{ km: 40000, data: '2026-10-01' }], semestral, hoje).status).toBe('perto');
   });
 });
 
@@ -39,10 +41,35 @@ describe('alertas', () => {
   });
 });
 
+describe('vários carros', () => {
+  it('não mistura registros e nunca fica sem carro', () => {
+    const { salvarCarro, salvar, removerCarro, ativar } = useStore.getState();
+    const primeiro = atual().carro.id;
+    salvar('relatos', { id: 'r1', titulo: 'ruído', detalhe: '', data: '2026-01-01', km: 1 });
+    salvarCarro({ ...atual().carro, id: 'b', nome: 'Outro', modelo: 'Genérico' });
+    expect(atual().carro.id).toBe('b');
+    expect(atual().relatos).toEqual([]);
+    ativar(primeiro);
+    expect(atual().relatos).toHaveLength(1);
+    removerCarro(primeiro);
+    expect(atual().carro.id).toBe('b');
+    removerCarro('b');
+    expect(useStore.getState().carros).toHaveLength(1);
+  });
+  it('o que o usuário preenche vale mais que o padrão do modelo', () => {
+    const base = atual().carro;
+    const m = modeloDe({ ...base, modelo: 'Genérico', intervaloKm: 5000, substituir: 'Óleo\n\n Filtro ' });
+    expect(m.intervalo).toEqual({ km: 5000, meses: 12 });
+    expect(m.itens(5000).substituir).toEqual(['Óleo', 'Filtro']);
+    expect(m.problemas).toEqual([]);
+    expect(modeloDe({ ...base, modelo: 'VW up! 1.0', ano: 2020 }).alerta).toBeUndefined();
+  });
+});
+
 describe('backup', () => {
   it('ida e volta, e recusa arquivo estranho', () => {
     useStore.getState().set({ marcados: ['a'] });
-    expect(lerBackup(exportar()).marcados).toEqual(['a']);
+    expect(lerBackup(exportar()).carros[0].marcados).toEqual(['a']);
     expect(() => lerBackup('{"app":"outro"}')).toThrow();
   });
 });

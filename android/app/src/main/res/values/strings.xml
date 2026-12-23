@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Garagem Up</string>
-    <string name="title_activity_main">Garagem Up</string>
-    <string name="package_name">com.garagemup.app</string>
-    <string name="custom_url_scheme">com.garagemup.app</string>
+    <string name="app_name">Garagem</string>
+    <string name="title_activity_main">Garagem</string>
+    <string name="package_name">com.garagem.app</string>
+    <string name="custom_url_scheme">com.garagem.app</string>
 </resources>

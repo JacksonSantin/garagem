@@ -1,12 +1,15 @@
-// VW up! 1.0 MPI 2015. Pesquisa de 23/12/2026. O livrete "Manutenção e garantia" de 2015 não foi
+// Padrões por modelo; tudo que o usuário preencher no carro tem prioridade.
+// Dados do VW up! 1.0 MPI 2015: pesquisa de 23/12/2026. O livrete "Manutenção e garantia" de 2015 não foi
 // encontrado: a lista por km é uma composição, não a tabela oficial da montadora.
+import type { Carro } from '../lib/types';
+
 const OPINAUTOS = 'https://www.opinautos.com.br/volkswagen/up/defeitos';
 const CARROCLUB = 'https://www.carroclub.com.br/carros/volkswagen/up/2015/opiniao-do-dono/';
 
-export const NOTA_PLANO =
+const NOTA_UP =
   'Plano de referência, não é a tabela oficial de 2015. Montado com o manual VW de 2019 e fontes de terceiros; confira no seu livrete "Manutenção e garantia".';
 
-export const ESPECIFICACOES: [string, string][] = [
+const ESPEC_UP: [string, string][] = [
   ['Óleo', '5W40, norma VW 508 88 · 3,3 L com filtro'],
   ['Fluido de freio', 'DOT 4'],
   ['Arrefecimento', 'Água potável + 40% a 60% de aditivo VW'],
@@ -15,7 +18,7 @@ export const ESPECIFICACOES: [string, string][] = [
   ['Pneus', 'Calibragem na etiqueta da portinhola do tanque'],
 ];
 
-export function itensRevisao(km: number): { substituir: string[]; inspecionar: string[] } {
+function itensUp(km: number): { substituir: string[]; inspecionar: string[] } {
   const velas = km % 40000 === 0;
   const correia = km % 120000 === 0;
   return {
@@ -42,7 +45,7 @@ export function itensRevisao(km: number): { substituir: string[]; inspecionar: s
   };
 }
 
-export const PROBLEMAS = [
+const PROBLEMAS_UP = [
   { titulo: 'Vazamento na bomba d’água', sintoma: 'Nível do líquido de arrefecimento cai.', solucao: 'Trocar juntas ou a bomba. Trocar só a borracha voltou a vazar em um caso.', km: 'Relatos entre 20 mil e 45 mil km (versões e anos variados)', fonte: 'https://www.vwupclube.com.br/thread-3164.html' },
   { titulo: 'Radiador com vazamento', sintoma: 'Reservatório baixa sem poça no chão; luz de nível acende.', solucao: 'Troca do radiador.', km: 'Sem dado de km', fonte: 'https://www.vwupclube.com.br/thread-4370.html' },
   { titulo: 'Luz de injeção e sonda lambda', sintoma: 'Luz de injeção volta a acender (1.0 2014).', solucao: 'Sem solução relatada; trocar a sonda não resolveu.', km: '1 relato aos 152 mil km', fonte: OPINAUTOS },
@@ -53,8 +56,64 @@ export const PROBLEMAS = [
   { titulo: 'Vibração na arrancada', sintoma: 'Vibração e ruído ao arrancar (high up! 2014).', solucao: 'Era uma pedra presa no coxim inferior; remover.', km: '1 relato aos 18 mil km', fonte: 'https://www.car.blog.br/2014/11/volkswagen-up-vibracoes-e-ruidos-no.html' },
 ];
 
-export const RECALLS = [
+const RECALLS_UP = [
   { titulo: 'URGENTE: airbag do motorista (Takata, 2023)', detalhe: 'Risco de morte por estilhaços. Fabricados de 19/04/2013 a 17/02/2017, chassi ET500001 a HT561376 (não sequencial). Um 2015 muito provavelmente está incluído. Reparo gratuito.', fonte: 'https://www.autossegredos.com.br/marcas/volkswagen-marcas/airbags-mortais-vw-faz-recall-up-modelos-2014-2015-2016-e-2017/' },
   { titulo: 'Tampa do tanque (2016)', detalhe: 'Vazamento e incêndio em capotamento. Fabricados de 19/04/2013 a 29/01/2015, chassi ET500026 a FT583266.', fonte: 'https://www.icarros.com.br/noticias/manutencao-e-servicos/volkswagen-convoca-up-devido-a-duas-falhas/21708.html' },
   { titulo: 'Software das setas traseiras (2016)', detalhe: 'Fabricados de 19/04/2013 a 10/09/2014, chassi ET500026 a FT552997.', fonte: 'https://guiacarros.com.br/recall/1210-volkswagen-up' },
 ];
+
+const GENERICO = {
+  nota: 'Lista genérica. Ajuste os itens e os intervalos conforme o manual do carro (Mais › editar o carro).',
+  intervalo: { km: 10000, meses: 12 },
+  itens: (_km: number) => ({
+    substituir: ['Óleo do motor', 'Filtro de óleo'],
+    inspecionar: [
+      'Filtros de ar, combustível e cabine',
+      'Fluido de freio',
+      'Líquido de arrefecimento',
+      'Correias',
+      'Velas',
+      'Pastilhas, discos e sistema de freio',
+      'Pneus e calibragem',
+      'Suspensão e direção',
+      'Bateria, luzes e palhetas',
+    ],
+  }),
+  specs: '',
+  problemas: [] as typeof PROBLEMAS_UP,
+  recalls: [] as typeof RECALLS_UP,
+  alerta: undefined as { titulo: string; texto: string } | undefined,
+};
+
+const linhas = (t: string) => t.split('\n').map((l) => l.trim()).filter(Boolean);
+
+export function modeloDe(carro: Carro): typeof GENERICO {
+  const base: typeof GENERICO =
+    carro.modelo !== 'VW up! 1.0'
+      ? GENERICO
+      : {
+          nota: NOTA_UP,
+          // up! fabricado antes de 10/2016: revisão semestral.
+          intervalo: { km: 10000, meses: carro.ano < 2017 ? 6 : 12 },
+          itens: itensUp,
+          specs: ESPEC_UP.map(([n, v]) => `${n}: ${v}`).join('\n'),
+          problemas: PROBLEMAS_UP,
+          recalls: RECALLS_UP,
+          alerta:
+            carro.ano >= 2013 && carro.ano <= 2017
+              ? { titulo: 'Recall do airbag: risco de morte', texto: 'Confira o chassi na VW: 0800 019 8866' }
+              : undefined,
+        };
+  const sub = linhas(carro.substituir);
+  const insp = linhas(carro.inspecionar);
+  return {
+    ...base,
+    intervalo: { km: carro.intervaloKm || base.intervalo.km, meses: carro.intervaloMeses || base.intervalo.meses },
+    specs: carro.specs || base.specs,
+    nota: sub.length || insp.length ? 'Lista definida por você.' : base.nota,
+    itens: (km) => {
+      const padrao = base.itens(km);
+      return { substituir: sub.length ? sub : padrao.substituir, inspecionar: insp.length ? insp : padrao.inspecionar };
+    },
+  };
+}

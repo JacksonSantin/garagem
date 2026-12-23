@@ -1,12 +1,13 @@
 import { CircleCheck, Circle } from 'lucide-react';
-import { useStore } from '../lib/store';
+import { useGaragem } from '../lib/store';
 import { dataFmt, isoDia, kmFmt, proximaRevisao } from '../lib/calc';
-import { ESPECIFICACOES, NOTA_PLANO, itensRevisao } from '../data/up';
+import { modeloDe } from '../data/modelos';
 
 export function RevisaoScreen() {
-  const s = useStore();
-  const rev = proximaRevisao(s.carro.km, s.revisoes);
-  const { substituir, inspecionar } = itensRevisao(rev.alvo);
+  const s = useGaragem();
+  const modelo = modeloDe(s.carro);
+  const rev = proximaRevisao(s.carro.km, s.revisoes, modelo.intervalo);
+  const { substituir, inspecionar } = modelo.itens(rev.alvo);
   const chave = (item: string) => `${rev.alvo}:${item}`;
   const total = substituir.length + inspecionar.length;
   const feitos = [...substituir, ...inspecionar].filter((i) => s.marcados.includes(chave(i))).length;
@@ -36,7 +37,7 @@ export function RevisaoScreen() {
     <>
       <h1>Revisão de {kmFmt(rev.alvo)}</h1>
       <p className="banner ok">
-        <span>{NOTA_PLANO}</span>
+        <span>{modelo.nota}</span>
       </p>
       <div className="card">
         <div className="row between muted">
@@ -52,11 +53,7 @@ export function RevisaoScreen() {
         <summary>
           <strong>Especificações do carro</strong>
         </summary>
-        {ESPECIFICACOES.map(([nome, valor]) => (
-          <p key={nome}>
-            <b>{nome}:</b> {valor}
-          </p>
-        ))}
+        <p className="pre">{modelo.specs || 'Preencha em Mais › editar o carro.'}</p>
       </details>
       {grupo('Substituir', substituir)}
       {grupo('Inspecionar', inspecionar)}

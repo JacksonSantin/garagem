@@ -3,10 +3,10 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { isNative } from './native';
 
-export const REPO = 'JacksonSantin/garagem-up';
+export const REPO = 'JacksonSantin/garagem';
 export const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 export const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
-export const CACHE_KEY = 'garagem-up-updater-v1';
+export const CACHE_KEY = 'garagem-updater-v1';
 export const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export interface NativeInfo {
@@ -100,7 +100,7 @@ export function parseRelease(payload: unknown): ReleaseInfo | null {
       a.name.toLowerCase().endsWith('.apk') &&
       typeof a.browser_download_url === 'string',
   );
-  const apk = apks.find((a) => (a.name as string).toLowerCase().startsWith('garagemup')) ?? apks[0] ?? null;
+  const apk = apks.find((a) => (a.name as string).toLowerCase().startsWith('garagem')) ?? apks[0] ?? null;
   return {
     tag,
     versionName: parsed.versionName,

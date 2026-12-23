@@ -1,8 +1,8 @@
 {
-  "name": "garagem-up",
+  "name": "garagem",
   "private": true,
   "version": "1.0.0",
-  "description": "Garagem Up — controle de manutenção e gastos do VW up! 2015.",
+  "description": "Garagem — controle de manutenção e gastos dos seus carros.",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",

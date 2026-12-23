@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { AlertTriangle, Camera, ChevronRight, Pencil, Plus, Share2, Wrench } from 'lucide-react';
 import { Form, Tabs, type Campo } from '../components/ui';
 import { CarArt } from '../components/CarArt';
-import { useStore } from '../lib/store';
+import { atual, useGaragem } from '../lib/store';
+import { CarroForm } from '../components/CarroForm';
+import { modeloDe } from '../data/modelos';
 import { dataFmt, kmFmt, lancamentos, money, proximaRevisao, vencendo } from '../lib/calc';
-import { CATEGORIAS, type Carro, type Gasto, type Lembrete, type Manutencao } from '../lib/types';
+import { CATEGORIAS, type Gasto, type Lembrete, type Manutencao } from '../lib/types';
 import type { Tela } from '../App';
 
 const campos = {
@@ -42,11 +44,12 @@ async function reduzirFoto(file: File): Promise<string> {
 }
 
 export function CarroScreen({ ir }: { ir: (t: Tela) => void }) {
-  const s = useStore();
+  const s = useGaragem();
   const [aba, setAba] = useState<Aba>('Manutenções');
   const [edit, setEdit] = useState<Partial<Manutencao & Gasto & Lembrete> | null>(null);
   const [editCarro, setEditCarro] = useState(false);
-  const rev = proximaRevisao(s.carro.km, s.revisoes);
+  const modelo = modeloDe(s.carro);
+  const rev = proximaRevisao(s.carro.km, s.revisoes, modelo.intervalo);
   const alertas = vencendo(s.lembretes, s.carro.km);
   const total = lancamentos(s.gastos, s.manutencoes).reduce((a, x) => a + x.valor, 0);
   const lista = [...s[LISTA[aba]]].sort((a, b) => b.data.localeCompare(a.data));
@@ -77,6 +80,15 @@ export function CarroScreen({ ir }: { ir: (t: Tela) => void }) {
         </button>
       </header>
 
+      {s.carros.length > 1 && (
+        <div className="row wrap" role="group" aria-label="Escolher carro">
+          {s.carros.map((c) => (
+            <button key={c.carro.id} className={`pill ${c.carro.id === s.carro.id ? '' : 'pill-off'}`} aria-pressed={c.carro.id === s.carro.id} onClick={() => s.ativar(c.carro.id)}>
+              {c.carro.nome}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="eyebrow">{s.carro.apelido ? `A garagem de ${s.carro.apelido}` : 'Minha garagem'}</div>
       <h1>{s.carro.nome}</h1>
       <button className="link muted" onClick={() => setEditCarro(true)}>
@@ -93,13 +105,13 @@ export function CarroScreen({ ir }: { ir: (t: Tela) => void }) {
         </span>
         <ChevronRight size={18} />
       </button>
-      {!s.airbagOk && (
+      {modelo.alerta && !s.carro.airbagOk && (
         <div className="banner warn">
           <AlertTriangle size={20} />
           <span>
-            <strong>Recall do airbag: risco de morte</strong>
-            <small>Confira o chassi na VW: 0800 019 8866</small>
-            <button className="link" onClick={() => confirm('Confirmou na Volkswagen que o airbag está resolvido?') && s.set({ airbagOk: true })}>
+            <strong>{modelo.alerta.titulo}</strong>
+            <small>{modelo.alerta.texto}</small>
+            <button className="link" onClick={() => confirm('Confirmou na Volkswagen que o airbag está resolvido?') && s.set({ carro: { ...s.carro, airbagOk: true } })}>
               Já resolvi
             </button>
           </span>
@@ -141,28 +153,15 @@ export function CarroScreen({ ir }: { ir: (t: Tela) => void }) {
           campos={campos[aba]}
           item={edit}
           onSave={(item) => {
-            s.salvar(LISTA[aba], item as never);
+            s.salvar(LISTA[aba], item as { id: string });
             const km = (item as Partial<Manutencao>).km ?? 0;
-            if (aba === 'Manutenções' && km > s.carro.km) s.set({ carro: { ...useStore.getState().carro, km } });
+            if (aba === 'Manutenções' && km > s.carro.km) s.set({ carro: { ...atual().carro, km } });
           }}
           onDelete={(id) => s.remover(LISTA[aba], id)}
           onClose={() => setEdit(null)}
         />
       )}
-      {editCarro && (
-        <Form<Carro & { id: string }>
-          title="Meu carro"
-          campos={[
-            { name: 'km', label: 'Km atual', type: 'number', required: true },
-            { name: 'nome', label: 'Modelo', required: true },
-            { name: 'ano', label: 'Ano', type: 'number', required: true },
-            { name: 'apelido', label: 'Seu nome' },
-          ]}
-          item={s.carro}
-          onSave={({ id: _, ...carro }) => s.set({ carro })}
-          onClose={() => setEditCarro(false)}
-        />
-      )}
+      {editCarro && <CarroForm carro={s.carro} onClose={() => setEditCarro(false)} />}
     </>
   );
 }

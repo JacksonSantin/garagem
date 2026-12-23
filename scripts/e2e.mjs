@@ -46,6 +46,16 @@ try {
   await page.getByAltText('Prévia do histórico do veículo').waitFor();
   await shot('compartilhar');
 
+  await nav('Mais');
+  await page.getByRole('button', { name: 'Novo' }).click();
+  await page.getByLabel('Carro (marca e modelo)').fill('Fiat Argo');
+  await page.getByLabel('Ano', { exact: true }).fill('2020');
+  await salvar();
+  await nav('Meu Carro');
+  await page.getByText('Nada registrado ainda.').waitFor();
+  await shot('dois-carros');
+  await page.getByRole('button', { name: /up! take/ }).click();
+
   await page.reload();
   await page.getByText('Troca de óleo e filtro').waitFor();
   assert.deepEqual(errors, []);

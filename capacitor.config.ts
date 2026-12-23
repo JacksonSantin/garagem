@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.garagemup.app',
-  appName: 'Garagem Up',
+  appId: 'com.garagem.app',
+  appName: 'Garagem',
   webDir: 'dist',
   backgroundColor: '#0f1014',
   android: { allowMixedContent: false, webContentsDebuggingEnabled: false },

@@ -1,7 +1,5 @@
 import type { Categoria, Gasto, Lembrete, Manutencao, Revisao } from './types';
 
-export const INTERVALO_KM = 10000;
-export const INTERVALO_MESES = 6; // up! fabricado antes de 10/2016: revisão semestral
 
 const br = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 export const money = (v: number) => br.format(v);
@@ -14,15 +12,15 @@ export const parseDia = (iso: string) => {
 export const isoDia = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const dataFmt = (iso: string) => (iso ? parseDia(iso).toLocaleDateString('pt-BR') : '');
 
-/** Próxima revisão: o marco de 10 mil km seguinte à última concluída (ou o mais próximo do km atual). */
-export function proximaRevisao(km: number, feitas: Revisao[], hoje = new Date()) {
+/** Próxima revisão: o marco seguinte à última concluída (ou o mais próximo do km atual). */
+export function proximaRevisao(km: number, feitas: Revisao[], intervalo: { km: number; meses: number }, hoje = new Date()) {
   const ultima = feitas.reduce<Revisao | null>((a, r) => (!a || r.km > a.km ? r : a), null);
-  const alvo = ultima ? ultima.km + INTERVALO_KM : Math.max(1, Math.ceil(km / INTERVALO_KM)) * INTERVALO_KM;
+  const alvo = ultima ? ultima.km + intervalo.km : Math.max(1, Math.ceil(km / intervalo.km)) * intervalo.km;
   const faltam = alvo - km;
   let prazo: Date | null = null;
   if (ultima) {
     prazo = parseDia(ultima.data);
-    prazo.setMonth(prazo.getMonth() + INTERVALO_MESES);
+    prazo.setMonth(prazo.getMonth() + intervalo.meses);
   }
   const atrasada = faltam < 0 || (!!prazo && prazo < hoje);
   const perto = !atrasada && (faltam <= 1000 || (!!prazo && prazo.getTime() - hoje.getTime() <= 30 * 864e5));

@@ -1,4 +1,4 @@
-package com.garagemup.app;
+package com.garagem.app;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;

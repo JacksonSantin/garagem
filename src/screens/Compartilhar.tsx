@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Share2 } from 'lucide-react';
-import { useStore, type Dados } from '../lib/store';
+import { useGaragem, atual, type CarroDados } from '../lib/store';
 import { dataFmt, kmFmt, money } from '../lib/calc';
 import { shareFile } from '../lib/native';
 
 /** Desenha o histórico completo em uma imagem PNG (card + lista de manutenções). */
-async function desenhar(d: Dados, preco: string): Promise<string> {
+async function desenhar(d: CarroDados, preco: string): Promise<string> {
   const manut = [...d.manutencoes].sort((a, b) => b.data.localeCompare(a.data));
   const W = 1080;
   const topo = d.carro.foto ? 640 : 40;
@@ -34,7 +34,7 @@ async function desenhar(d: Dados, preco: string): Promise<string> {
     y += gap;
     g.fillText(t, 60, y, W - 120);
   };
-  texto('Garagem Up', 34, '#fa7d1e', 40, 700);
+  texto('Garagem', 34, '#fa7d1e', 40, 700);
   texto(d.carro.nome, 52, '#fff', 66, 800);
   texto(`Ano ${d.carro.ano} · ${kmFmt(d.carro.km)}`, 32, '#9aa0ae', 50);
   texto(`Manutenções: ${manut.length} · ${money(manut.reduce((a, m) => a + m.valor, 0))} investidos`, 34, '#2fd39a', 62, 700);
@@ -51,13 +51,13 @@ async function desenhar(d: Dados, preco: string): Promise<string> {
 }
 
 export function CompartilharScreen() {
-  const s = useStore();
+  const s = useGaragem();
   const [preco, setPreco] = useState('');
   const [png, setPng] = useState('');
 
   useEffect(() => {
     let vivo = true;
-    desenhar(useStore.getState(), preco)
+    desenhar(atual(), preco)
       .then((u) => vivo && setPng(u))
       .catch(() => vivo && setPng(''));
     return () => {
@@ -73,7 +73,7 @@ export function CompartilharScreen() {
         Valor de venda (opcional)
         <input value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="R$ 00.000" />
       </label>
-      <button className="btn btn-primary" disabled={!png} onClick={() => void shareFile('historico-up.png', png).catch(() => undefined)}>
+      <button className="btn btn-primary" disabled={!png} onClick={() => void shareFile('historico.png', png).catch(() => undefined)}>
         <Share2 size={17} /> Compartilhar imagem
       </button>
     </>

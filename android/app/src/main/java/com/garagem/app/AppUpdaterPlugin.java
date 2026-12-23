@@ -1,4 +1,4 @@
-package com.garagemup.app;
+package com.garagem.app;
 
 import android.content.Context;
 import android.content.Intent;
@@ -35,7 +35,7 @@ import java.security.MessageDigest;
 public class AppUpdaterPlugin extends Plugin {
 
     private static final long MAX_BYTES = 120L * 1024L * 1024L;
-    private static final String APK_NAME = "GaragemUp-update.apk";
+    private static final String APK_NAME = "Garagem-update.apk";
 
     private File updateDir() {
         return new File(getContext().getCacheDir(), "updates");
@@ -228,7 +228,7 @@ public class AppUpdaterPlugin extends Plugin {
                 conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(20000);
                 conn.setReadTimeout(30000);
-                conn.setRequestProperty("User-Agent", "GaragemUp-Updater");
+                conn.setRequestProperty("User-Agent", "Garagem-Updater");
                 conn.setRequestProperty("Accept", "application/octet-stream");
                 int code = conn.getResponseCode();
                 if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {

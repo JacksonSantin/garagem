@@ -38,6 +38,7 @@ export function Form<T extends { id: string }>(props: {
   item: Partial<T>;
   onSave: (item: T) => void;
   onDelete?: (id: string) => void;
+  aviso?: string;
   onClose: () => void;
 }) {
   const { campos, item } = props;
@@ -90,7 +91,7 @@ export function Form<T extends { id: string }>(props: {
             type="button"
             className="btn btn-danger"
             onClick={() => {
-              if (confirm('Excluir este registro?')) {
+              if (confirm(props.aviso ?? 'Excluir este registro?')) {
                 props.onDelete!(item.id!);
                 props.onClose();
               }
