@@ -1,0 +1,93 @@
+import { useState } from 'react';
+import { Download, Phone, Plus, Share2, Star, Upload } from 'lucide-react';
+import { Form } from '../components/ui';
+import { UpdatePanel } from '../components/UpdatePanel';
+import { exportar, lerBackup, useStore } from '../lib/store';
+import { isoDia } from '../lib/calc';
+import { shareFile } from '../lib/native';
+import type { Oficina } from '../lib/types';
+import type { Tela } from '../App';
+
+export function MaisScreen({ ir }: { ir: (t: Tela) => void }) {
+  const s = useStore();
+  const [edit, setEdit] = useState<Partial<Oficina> | null>(null);
+
+  return (
+    <>
+      <h1>Mais</h1>
+      <button className="btn btn-primary" onClick={() => ir('compartilhar')}>
+        <Share2 size={17} /> Histórico para venda
+      </button>
+
+      <div className="row between">
+        <h3>Minhas oficinas</h3>
+        <button className="chip" onClick={() => setEdit({})}>
+          <Plus size={15} /> Nova
+        </button>
+      </div>
+      {s.oficinas.map((o) => (
+        <div key={o.id} className="card row between">
+          <button className="link item" onClick={() => setEdit(o)}>
+            <strong>{o.nome}</strong>
+            <small>
+              <Star size={12} /> {o.nota || '–'} · {o.obs}
+            </small>
+          </button>
+          {o.telefone && (
+            <a className="icon" href={`tel:${o.telefone}`} aria-label={`Ligar para ${o.nome}`}>
+              <Phone size={17} />
+            </a>
+          )}
+        </div>
+      ))}
+      {!s.oficinas.length && <p className="empty">Guarde as oficinas em que você confia.</p>}
+
+      <h3>Backup</h3>
+      <p className="muted">Os dados ficam só neste aparelho. Exporte de vez em quando para não perder o histórico.</p>
+      <button
+        className="btn"
+        onClick={() => void shareFile(`garagem-up-${isoDia(new Date())}.json`, exportar()).catch(() => undefined)}
+      >
+        <Download size={17} /> Exportar dados
+      </button>
+      <label className="btn">
+        <Upload size={17} /> Importar backup
+        <input
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={async (e) => {
+            const input = e.target;
+            const f = input.files?.[0];
+            if (!f) return;
+            try {
+              const dados = lerBackup(await f.text());
+              if (confirm('Substituir todos os dados atuais pelos do backup?')) s.set(dados);
+            } catch {
+              alert('Arquivo não é um backup válido do Garagem Up.');
+            }
+            input.value = '';
+          }}
+        />
+      </label>
+
+      <UpdatePanel />
+
+      {edit && (
+        <Form<Oficina>
+          title="Oficina"
+          campos={[
+            { name: 'nome', label: 'Nome', required: true },
+            { name: 'telefone', label: 'Telefone', type: 'tel' },
+            { name: 'nota', label: 'Sua nota (0 a 10)', type: 'number' },
+            { name: 'obs', label: 'Observação', type: 'textarea' },
+          ]}
+          item={edit}
+          onSave={(o) => s.salvar('oficinas', o)}
+          onDelete={(id) => s.remover('oficinas', id)}
+          onClose={() => setEdit(null)}
+        />
+      )}
+    </>
+  );
+}

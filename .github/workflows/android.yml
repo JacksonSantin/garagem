@@ -1,0 +1,73 @@
+name: Build & APK
+
+# Testes, build e E2E a cada push/PR. Push na main publica o APK assinado como GitHub Release,
+# que o próprio app encontra em Mais › Atualizações.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - run: npx cap sync android
+
+      # Sem a mesma chave em todos os builds o app recusa a atualização, então a release exige os secrets.
+      - name: Preparar assinatura
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          fi
+
+      - name: Compilar APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon -PversionCode=${{ github.run_number }} -PversionName=1.0.0
+
+      - name: Publicar release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MENSAGEM: ${{ github.event.head_commit.message }}
+        run: |
+          if [ ! -s "$RUNNER_TEMP/release.keystore" ]; then
+            echo "::error::Secrets de assinatura ausentes: APK compilado, mas nada publicado."
+            exit 1
+          fi
+          cp android/app/build/outputs/apk/release/app-release.apk GaragemUp-1.0.0.apk
+          printf '%s\n' "${MENSAGEM:-Build manual}" > notas.md
+          gh release create "v1.0.0-build.${{ github.run_number }}" GaragemUp-1.0.0.apk \
+            --title "Garagem Up 1.0.0 · build ${{ github.run_number }}" --notes-file notas.md --latest

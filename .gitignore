@@ -1,0 +1,25 @@
+node_modules
+dist
+.vite
+*.local
+.DS_Store
+*.log
+# Android / Gradle
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+android/capacitor-cordova-android-plugins/build
+android/app/src/main/assets/public
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+# Signing (never commit)
+*.jks
+*.keystore
+keystore.properties
+.env
+# Test artifacts
+test-results
+playwright-report
+/screenshots
